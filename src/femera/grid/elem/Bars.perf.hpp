@@ -507,6 +507,7 @@ private:// ====================================================================
   {// scope temp variables}
     constexpr fmr::Local_int conn_n = elem_node_n;
     constexpr fmr::Local_int dofs_n = 1;
+    constexpr fmr::Local_int prop_n = 1;
     const fmr::Local_int elem_n = part_elem_n;
     const auto intp_n = this->elem_intp_n;
     //
@@ -520,10 +521,10 @@ private:// ====================================================================
     init_flop += elem_n;// m1x1_invt_det_ref
     //
     iter_flop = 0;
-    iter_flop += elem_n * intp_n * 1;// df
     iter_flop += elem_n * intp_n * elem_d * dofs_n * conn_n * 2;// G = Jinv * grad
     iter_flop += elem_n * intp_n * dofs_n * conn_n * elem_d * 2;// H = G * u
-    iter_flop += elem_n * intp_n * elem_d * elem_d * 2;// S = k * H * df
+    iter_flop += elem_n * intp_n * (prop_n * 1 + 1);// kdV = k * det * wgt
+    iter_flop += elem_n * intp_n * elem_d * elem_d * 1;// S = H * kdV
     iter_flop += elem_n * intp_n * conn_n * dofs_n * elem_d * 2;// f = G^T * S
     iter_flop += elem_n * conn_n * dofs_n * 1;// sum f into part_f
     //
@@ -724,8 +725,7 @@ bool get_part_resp (F* part_f, const F* part_u,
   F fval[conn_n * dofs_n];
   F jval[10];
   F G[9];// max buffer size needed (single physics)
-  F H[9];
-  F S[9];
+  F HS[9];// reused for:  F H[9]; F S[9];
   // Zero part_f to accumulate sums.
   for(fmr::Local_int i = 0; i < part_dofs_n; ++i) {
     part_f[i] = F(0.0);
@@ -766,34 +766,35 @@ bool get_part_resp (F* part_f, const F* part_u,
       // G = Jinv * grad, H =  G * u, S = E * H, f = G^T * S.
     for (fmr::Local_int ip = 0; ip < this_intp_n; ++ip) {
       //
-      const auto df = intp_wgts[ip] * this_det;// intp_n *1 FLOP
-      //
       // G = Jinv * grad
       fmr::math::smat_mmul_ref(&G[0], &jval[0],
         &grad[std::size_t(ip) * grad_size],// (elem_d * dofs_n * conn_n ) *2 FLOP
         this_elem_d, dofs_n, conn_n);
-      // H = G * u (strain)
-      fmr::math::smat_mmul_ref(&H[0], &G[0], &uval[0],
+      // H = G * u (strain, potential field strength)
+      fmr::math::smat_mmul_ref(&HS[0], &G[0], &uval[0],
         dofs_n, conn_n, this_elem_d);
       // Phys -----------------------------------------------------------------
-      // S = k * H (stress)
+      // S = k * H (stress, flux density)
 #if 0
+      const auto dV = intp_wgts[ip] * this_det;// intp_n *1 FLOP
       for (fmr::Local_int i = 0; i < this_elem_d * this_elem_d; ++i) {
         S[i] = this_prop[0] * H[i];
       }
       for (fmr::Local_int i=0; i<(this_elem_d*this_elem_d); ++i) {
-        S[i]*= df;
+        S[i]*= dV;
       }
 #else
+      const auto kdV = this_prop[0] * intp_wgts[ip] * this_det;// intp_n *2 FLOP
       //TODO UMAT equivalent goes here
       //  S = k * H * dF (merged)
       for (fmr::Local_int i=0; i<(this_elem_d*this_elem_d); ++i) {
-        S[i] = this_prop[0] * H[i] * df;// apply df where appropriate.
+        //S[i] = this_prop[0] * H[i] * dV;// apply dV where appropriate.
+        HS[i] *=  kdV;// reuse buffer
       }
 #endif
       // Mesh -----------------------------------------------------------------
-      // f = GT * S [* df, optional possibility]
-      fmr::math::smat_tmul_ref(&fval[0], &G[0], &S[0],
+      // f = GT * S [* dV, optional possibility]
+      fmr::math::smat_tmul_ref(&fval[0], &G[0], &HS[0],
         conn_n, dofs_n, this_elem_d);
       }// end this_intp_n loop
       for (fmr::Local_int i = 0; i < conn_n; ++i) {// Scatter to part_f.

@@ -6,9 +6,9 @@ This folder contains both reference and optimized functions for finite element c
 
 - Element geometric Jacobian (**J**), inverse, transpose, patial rotation, determinate (element volume)
 - Element response (forward eval)
-- Small strain tensor (**H**)
+- Small strain (potential field strength) tensor (**H**)
 - Shape function gradient tensor (**G**) and equivalent Voigt vector
-- Cauchy stress tensor (**S**) and equivalent Voigt vector (see mtrl for material response kernels)
+- Cauchy stress (flux density) tensor (**S**) and equivalent Voigt vector (see mtrl for material response kernels)
 - Element nodal force tensor (**F**)
 - Element stiffness matrix (**k**), for comparison (EBE-LMS)
 - Element internal energy (integrate energy density, below)

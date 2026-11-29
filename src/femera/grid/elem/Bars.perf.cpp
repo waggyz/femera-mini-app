@@ -30,26 +30,26 @@ fmr::Perf_float this_time,
 fmr::Local_int iter_count, uint test_count)  {
   //
   mini->data->send (fmr::out, "elem", "Bars", label.c_str(),
-    "%s +%s=%s/%s case: %u",
+    "%s +%s=%s/%s, case: %u",
     fmr::form::si_unit (perf.get_busy_s (), "s").c_str(),
     fmr::form::si_unit (perf.get_idle_s (), "s").c_str(),
     fmr::form::si_unit (perf.get_busy_s ()+perf.get_idle_s (), "s").c_str(),
     fmr::form::si_unit (this_time, "s").c_str(),
     load_case);
   mini->data->send (fmr::out, "elem", "Bars", "time",
-    "%s: %s/%s test: %u",
+    "%s: %s/%s, test: %u",
     fmr::form::si_unit (perf.get_unit_speed (), "dof /s").c_str(),
     fmr::form::si_unit (perf.get_unit (), perf.get_unit_name ()).c_str(),
     fmr::form::si_unit (this_time, "s").c_str(),
     test_count);
   mini->data->send (fmr::out, "elem", "Bars", label.c_str(),
-    "%s: %s/%s iter: %g",
+    "%s: %s/%s, iter: %g",
     fmr::form::si_unit (perf.get_busy_flop_speed (), "flop/s").c_str(),
     fmr::form::si_unit (perf.get_flop (), "flop").c_str(),
     fmr::form::si_unit (this_time, "s").c_str(),
     double(iter_count));
   mini->data->send (fmr::out, "elem", "Bars", "time",
-    "%s: %s/%s   AI: %g",
+    "%s: %s/%s,   AI: %g",
     fmr::form::si_unit (perf.get_data_speed (), "B   /s").c_str(),
     fmr::form::si_unit (perf.get_byte (), "B   ").c_str(),
     fmr::form::si_unit (this_time, "s").c_str(),
@@ -62,7 +62,7 @@ fmr::Exit_int main (int argc, char** argv) {
   //
   const auto targ_time = -1.0;// <=0.0 for no target time
   // Set mesh parameters. -----------------------------------------------------
-  const fmr::Local_int do_elem_n = 9;// 49999 about 30s, 9999 about 1s
+  const fmr::Local_int do_elem_n = 9;// 49999 12s, 9999 0.5s
   const bool do_rand_elem_n = false;// random problem size
   //
   constexpr bool is_free = true;// false for free, true overrides do_rand_len
@@ -147,7 +147,7 @@ fmr::Exit_int main (int argc, char** argv) {
   const fmr::Local_int part_dofs_n = part_node_n * node_dofs_n;
   auto data_f = std::valarray<fmr::Phys_float>(part_dofs_n);// Zeroed in iter.
   auto data_u = std::valarray<fmr::Phys_float>(fmr::Phys_float(0.0), part_dofs_n);
-  //TODO init part_u to constant strain.
+  //TODO init part_u to constant strain (potential field strength).
   //
   femera::grid::test::BClist part_disp_bc;
   femera::grid::test::BClist part_load_bc;
