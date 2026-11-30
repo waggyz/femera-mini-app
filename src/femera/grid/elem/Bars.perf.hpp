@@ -5,6 +5,7 @@
 #include "Bars.hpp"
 #include "../tile/Bar1.hpp"// used for MeshPhys class
 #include "../../../fmr/fems/elem-jacs.hpp"
+#include "../../../fmr/calc/pcg.hpp"
 
 #include <stdexcept>
 
@@ -95,141 +96,6 @@ using femera::grid::elem::Bars;
     } }
   return n;
 }
-// PCG solver kernels =========================================================
-//
-template <typename F=fmr::Phys_float> inline
-void pcgs_kern_init_a_ref (F* r, const F* f,
-  const fmr::BCList<F>* load_bc,
-  const fmr::Local_int dofs_n) noexcept {
-  // r = b - f : initial residuals (r)
-  for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    r[i] = -f[i];// Assume part_b are applied loads.
-  }
-  sum_bcs(&r[0], *load_bc);// does not inline
-}
-template <typename F=fmr::Phys_float> inline
-void pcgs_kern_init_a_1 (F* r, const F* f,
-  const fmr::BCList<F>* load_bc,
-  const fmr::Local_int bc_n, const fmr::Local_int dofs_n) noexcept {
-  // r = b - f : initial residuals (r)
-  for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    r[i] = -f[i];// Assume part_b are applied loads.
-  }
-    if (bc_n > 0) {
-      for (fmr::Local_int i = 0; i < bc_n; ++i) {// does inline
-        r[load_bc->dofs[i]] += F(load_bc->vals[i]);// RHS
-    } }
-}
-template <typename F=fmr::Phys_float, typename G> inline
-void pcgs_kern_init_b_ref (F* p, const G* Minv, const F* r,
-  const fmr::Local_int dofs_n) noexcept {
-  // p = Minv * r : initial gradient descent direction (p)
-  for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    p[i] = F(Minv[i]) * r[i];
-  }
-}
-template <typename F=fmr::Phys_float> inline
-F pcgs_kern_init_c_ref (F* r, const F* p,
-  const fmr::Local_int dofs_n) noexcept {
-  // zet2 = r dot p : reduce initial residual norm.
-  F zet2 = F(0);
-  for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    zet2 += r[i] * p[i];
-  }
-  return zet2;
-}
-template <typename F=fmr::Phys_float> inline static constexpr
-F pcgs_kern_iter_a_ref
-  (const F* p, const F* f, const fmr::Local_int dofs_n) noexcept {
-  // gamma = p dot f : reduce
-  F gamma = F(0);
-  for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    gamma += p[i] * f[i];
-  }
-  return gamma;
-}
-template <typename F=fmr::Phys_float> inline
-F pcgs_kern_iter_b_ref(const F zet2, const F gamma) noexcept {
-  // alpha = zet2 / gamma
-  return zet2 / gamma;
-}
-template <typename F=fmr::Phys_float> inline
-void pcgs_kern_iter_c_ref (F* r, const F* f, const F alpha,
-  const fmr::Local_int dofs_n) noexcept {
-  // r = r - alpha * f : update residuals
-  for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    r[i] -= alpha * f[i];
-  }
-}
-template <typename F=fmr::Phys_float, typename G> inline
-void pcgs_kern_iter_d_ref (F* z, const G* Minv, const F* r,
-  const fmr::Local_int dofs_n) noexcept {
-  // z = Minv * r : preconditioned residual
-  for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    z[i] = F(Minv[i]) * r[i];
-  }
-}
-template <typename F=fmr::Phys_float> inline
-F pcgs_kern_iter_e_ref
-  (const F* r, const F* z, const fmr::Local_int dofs_n) noexcept {
-  // zeta = r dot z : reduce preconditioned residual norm
-  F zeta = F(0);
-  for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    zeta += r[i] * z[i];
-  }
-  return zeta;
-}
-template <typename F=fmr::Phys_float, typename G> inline
-F pcgs_kern_iter_cde_ref (F* r, F* z, const F* f, const G* Minv, const F alpha,
-  const fmr::Local_int dofs_n) noexcept {
-  // Merge steps c, d, and e: update residuals, preconditioned residual, and zeta.
-  // r = r - alpha * f : update residuals
-  // z = Minv * r : preconditioned residual
-  // zeta = r dot z : reduce preconditioned residual norm
-  F zeta = F(0);
-  for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    r[i] -= alpha * f[i];
-    z[i] = F(Minv[i]) * r[i];
-    zeta += r[i] * z[i];
-  }
-  return zeta;
-}
-template <typename F=fmr::Phys_float> inline
-F pcgs_kern_iter_f_ref(const F zeta, const F zet2) noexcept {
-  // beta = zeta / zet2
-  return zeta / zet2;
-}
-template <typename F=fmr::Phys_float> inline
-void pcgs_kern_iter_g_ref (F* u, const F* p, const F alpha,
-  const fmr::Local_int dofs_n) noexcept {
-  // u = u + alpha * p : update solution
-  for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    u[i] += alpha * p[i];
-  }
-}
-template <typename F=fmr::Phys_float> inline
-void pcgs_kern_iter_h_ref (F* p, const F* z, const F beta,
-  const fmr::Local_int dofs_n) noexcept {
-  // p = z + beta * p : update search direction
-  for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    p[i] = z[i] + beta * p[i];
-  }
-}
-template <typename F=fmr::Phys_float> inline
-void pcgs_kern_iter_gh_ref (F* u, F* p,
-   const F* z, const F alpha, const F beta, const fmr::Local_int dofs_n) noexcept {
-    // u = u + alpha * p : update solution
-    for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-      u[i] += alpha * p[i];
-    // p = z + beta * p : update search direction
-      p[i] = z[i] + beta * p[i];
-    }
-   }
-template <typename F=fmr::Phys_float> inline
-F pcgs_kern_i_ref(const F zeta) noexcept {
-  // zet2 = zeta : update for next iteration
-  return zeta;
-}
 #if 0
 template <typename T,
   fmr::Local_int M=std::numeric_limits<fmr::Local_int>::max()> inline
@@ -281,78 +147,78 @@ F init_a (F* f, const M* Minv, const fmr::BCList<F>& load_bc,
   const fmr::Local_int ndof)
 {
   count_flops(ndof, load_bc.dofs.size());
-  pcgs_kern_init_a_1(&r[0], &f[0], &load_bc, //TODO did inline before, now does not.
+  fmr::calc::pcg_kern_init_a_1(&r[0], &f[0], &load_bc,
     fmr::Local_int(load_bc.dofs.size()), ndof);
-  pcgs_kern_init_b_ref(&p[0], &Minv[0], &r[0], ndof);
-  zet2 = pcgs_kern_init_c_ref(&r[0], &p[0], ndof);
+  fmr::calc::pcg_kern_init_b_ref(&p[0], &Minv[0], &r[0], ndof);
+  zet2 = fmr::calc::pcg_kern_init_c_ref(&r[0], &p[0], ndof);
   return zet2;
 }
 template <typename M> inline
 F init_ref(F* f, const M* Minv, const fmr::BCList<F>& load_bc,
     const fmr::Local_int ndof) {
   count_flops(ndof, load_bc.dofs.size());
-  pcgs_kern_init_a_ref(&r[0], &f[0], &load_bc, ndof);// does not inline
-  pcgs_kern_init_b_ref(&p[0], &Minv[0], &r[0], ndof);
-  zet2 = pcgs_kern_init_c_ref(&r[0], &p[0], ndof);
+  fmr::calc::pcg_kern_init_a_ref(&r[0], &f[0], &load_bc, ndof);
+  fmr::calc::pcg_kern_init_b_ref(&p[0], &Minv[0], &r[0], ndof);
+  zet2 = fmr::calc::pcg_kern_init_c_ref(&r[0], &p[0], ndof);
   return zet2;
 }
 template <typename M> inline FMR_ALWAYS_INLINE
 F iter_a (F* f, F* u, const M* Minv, const fmr::Local_int ndof) {
   // gamma = p dot f : reduce
-  const F gamma = pcgs_kern_iter_a_ref(&p[0], &f[0], ndof);
+  const F gamma = fmr::calc::pcg_kern_iter_a_ref(&p[0], &f[0], ndof);
   //
   //TODO sync sum gamma
   //
   //if (gamma <= 0.0) {++iter; res2 = gamma; break; }//TODO remove?
   //
   // alpha = zet2 / gamma
-  const auto alpha = pcgs_kern_iter_b_ref (zet2, gamma);
+  const auto alpha = fmr::calc::pcg_kern_iter_b_ref (zet2, gamma);
   // r = r - alpha * f : update residuals
   // z = Minv * r : preconditioned residual
   // zeta = r dot z : reduce preconditioned residual norm
-  const auto zeta = pcgs_kern_iter_cde_ref (&r[0], &z[0], &f[0], &Minv[0],
+  const auto zeta = fmr::calc::pcg_kern_iter_cde_ref (&r[0], &z[0], &f[0], &Minv[0],
     alpha, ndof);
   //
   //TODO sync sum zeta
   //
   // beta = zeta / zet2
   //const fmr::Phys_float zeta = zeta;
-  const auto beta = pcgs_kern_iter_f_ref (zeta, zet2);
+  const auto beta = fmr::calc::pcg_kern_iter_f_ref (zeta, zet2);
   // u = u + alpha * p : update solution
   // p = z + beta * p : update search direction
-  pcgs_kern_iter_gh_ref(&u[0], &p[0], &z[0], alpha, beta, ndof);
+  fmr::calc::pcg_kern_iter_gh_ref(&u[0], &p[0], &z[0], alpha, beta, ndof);
   // zeta2 = zeta : update for next iteration
-  zet2 = pcgs_kern_i_ref (zeta);
+  zet2 = fmr::calc::pcg_kern_i_ref (zeta);
   return zet2;
 }
 template <typename M> inline FMR_ALWAYS_INLINE
 F iter_ref (F* f, F* u, const M* Minv,const fmr::Local_int ndof) {
   // gamma = p dot f : reduce
-  const auto gamma = pcgs_kern_iter_a_ref(&p[0], &f[0], ndof);
+  const auto gamma = fmr::calc::pcg_kern_iter_a_ref(&p[0], &f[0], ndof);
   //
   //TODO sync sum gamma
   //
   //if (gamma <= 0.0) {++iter; res2 = gamma; break; }//TODO remove?
   //
   // alpha = zet2 / gamma
-  const auto alpha = pcgs_kern_iter_b_ref (zet2, gamma);
+  const auto alpha = fmr::calc::pcg_kern_iter_b_ref (zet2, gamma);
   // r = r - alpha * f : update residuals
-  pcgs_kern_iter_c_ref (&r[0], &f[0], alpha, ndof);
+  fmr::calc::pcg_kern_iter_c_ref (&r[0], &f[0], alpha, ndof);
   // z = Minv * r : preconditioned residual
-  pcgs_kern_iter_d_ref (&z[0], &Minv[0], &r[0], ndof);
+  fmr::calc::pcg_kern_iter_d_ref (&z[0], &Minv[0], &r[0], ndof);
   // zeta = r dot z : reduce preconditioned residual norm
-  const auto zeta = pcgs_kern_iter_e_ref(&r[0], &z[0], ndof);
+  const auto zeta = fmr::calc::pcg_kern_iter_e_ref(&r[0], &z[0], ndof);
   //
   //TODO sync sum zeta
   //
   // beta = zeta / zet2
-  const auto beta = pcgs_kern_iter_f_ref (zeta, zet2);
+  const auto beta = fmr::calc::pcg_kern_iter_f_ref (zeta, zet2);
   // u = u + alpha * p : update solution
-  pcgs_kern_iter_g_ref (&u[0], &p[0], alpha, ndof);
+  fmr::calc::pcg_kern_iter_g_ref (&u[0], &p[0], alpha, ndof);
     // p = z + beta * p : update search direction
-  pcgs_kern_iter_h_ref (&p[0], &z[0], beta, ndof);
+  fmr::calc::pcg_kern_iter_h_ref (&p[0], &z[0], beta, ndof);
   // zeta2 = zeta : update for next iteration
-  zet2 = pcgs_kern_i_ref (zeta);
+  zet2 = fmr::calc::pcg_kern_i_ref (zeta);
   return zet2;
 }
 private:// ====================================================================
