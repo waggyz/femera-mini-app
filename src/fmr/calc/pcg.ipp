@@ -4,7 +4,7 @@
 
 namespace fmr { namespace calc {
 
-template <typename F, typename G>
+template <typename F, typename G> static constexpr
 void pcg_kern_init_b_ref (F* p, const G* Minv, const F* r,
   const fmr::Local_int dofs_n) noexcept {
   // p = Minv * r : initial gradient descent direction (p)
