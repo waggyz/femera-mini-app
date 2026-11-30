@@ -151,7 +151,7 @@ F pcgs_kern_init_c_ref (F* r, const F* p,
   }
   return zet2;
 }
-template <typename F=fmr::Phys_float> inline
+template <typename F=fmr::Phys_float> static constexpr
 F pcgs_kern_iter_a_ref
   (const F* p, const F* f, const fmr::Local_int dofs_n) noexcept {
   // gamma = p dot f : reduce

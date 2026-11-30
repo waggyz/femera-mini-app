@@ -4,13 +4,15 @@
 
 namespace fmr { namespace calc {
 
-template <typename F, typename G> static constexpr
-void pcg_kern_init_b_ref (F* p, const G* Minv, const F* r,
-  const fmr::Local_int dofs_n) noexcept {
-  // p = Minv * r : initial gradient descent direction (p)
+template <typename F=fmr::Phys_float> static constexpr
+F pcgs_kern_iter_a_ref
+  (const F* p, const F* f, const fmr::Local_int dofs_n) noexcept {
+  // gamma = p dot f : reduce
+  F gamma = F(0);
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
-    p[i] = F(Minv[i]) * r[i];
+    gamma += p[i] * f[i];
   }
+  return gamma;
 }
 
 } }//end namespace fmr::calc

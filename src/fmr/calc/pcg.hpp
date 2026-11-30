@@ -12,10 +12,10 @@ namespace fmr { namespace calc {
   // General kernels return the most performant implementation available.
   // These are defined here.
   //
-  template <typename F, typename G> static constexpr
-  void pcg_kern_init_b (F* p, const G* Minv, const F* r,
-    const fmr::Local_int dofs_n) noexcept {
-      return (pcg_kern_init_b_ref(p, Minv, r, dofs_n));
+template <typename F=fmr::Phys_float> static constexpr
+F pcgs_kern_iter_a
+  (const F* p, const F* f, const fmr::Local_int dofs_n) noexcept {
+      return (pcgs_kern_iter_a_ref(p, f, dofs_n));
   }
   // Reference and variant implementations to test ============================
   // These are only declared here. They are defined in pcg.ipp.
@@ -26,9 +26,9 @@ namespace fmr { namespace calc {
   // pcg_kern_iter_gh_ref merges kernels _g_ref and _h_ref into a single kernel.
   // This still requires pcg_kern_iter_gh defined above for dispatch.
   //
-  template <typename F, typename G> static constexpr
-  void pcg_kern_init_b_ref (F* p, const G* Minv, const F* r,
-    const fmr::Local_int dofs_n) noexcept;
+template <typename F=fmr::Phys_float> static constexpr
+F pcgs_kern_iter_a_ref
+  (const F* p, const F* f, const fmr::Local_int dofs_n) noexcept;
 
 } }//end namespace fmr::calc
 
