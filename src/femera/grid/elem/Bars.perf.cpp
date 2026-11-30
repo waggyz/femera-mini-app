@@ -180,14 +180,8 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
       }
       default: break;
     }
-    // Copy maps to lists.
-    for (const auto &p : map_disp_bc) {
-      part_disp_bc.emplace_back(p.first, p.second);
-      //part_disp_bc.emplace_back(BCItem<>(p.first, p.second));
-    }
-    for (const auto &p : map_load_bc) {
-      part_load_bc.emplace_back(p.first, p.second);
-    }
+    part_disp_bc = fmr::BCList<fmr::Phys_float>(map_disp_bc);
+    part_load_bc = fmr::BCList<fmr::Phys_float>(map_load_bc);
   }
   // These are kept for correctness check after solve.
   auto part_f = &data_f[0];
@@ -198,7 +192,7 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
   // Conjugate gradient is exact when iterated to the number of unknowns.
   if (iter_max == 0) {
     iter_max = (part_dofs_n < std::numeric_limits<fmr::Local_int>::max() )
-    ? fmr::Local_int(part_dofs_n) - fmr::Local_int(part_disp_bc.size()) + 1
+    ? fmr::Local_int(part_dofs_n) - fmr::Local_int(part_disp_bc.dofs.size()) + 1
     : std::numeric_limits<fmr::Local_int>::max() -1;
   }
   fmr::Local_int test_n = 1;

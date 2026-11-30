@@ -11,19 +11,6 @@
 #undef DEBUG_PRINT
 
 namespace femera { namespace grid { namespace test {
-#if 0
-// These are sized for one partition, not the whole model.
-using BCMap = std::map<fmr::Local_int, fmr::Phys_float>;// DOF id, value
-template <typename I=fmr::Local_int, typename F=fmr::Phys_float>
-struct BCItem {
-  I dof;
-  F val;
-  BCItem (I n, F v)
-  : dof(n), val(v) {}
-};
-using BCList = std::vector<BCItem<>>;
-#endif
-
 using femera::grid::elem::Elem;
 using femera::grid::elem::Bars;
 
@@ -83,28 +70,28 @@ using femera::grid::elem::Bars;
 
   template <typename F=fmr::Phys_float, typename G=fmr::Phys_float> inline
   fmr::Local_int set_bcs (F* vals, const fmr::BCList<G>& bcs){
-    const auto n = fmr::Local_int(bcs.size());
+    const auto n = fmr::Local_int(bcs.dofs.size());
     if (n>0) {
       for (fmr::Local_int i = 0; i < n; ++i) {
-        vals[bcs[i].dof] = F(bcs[i].val);// Set vals.
+        vals[bcs.dofs[i]] = F(bcs.vals[i]);// Set vals.
     } }
   return n;
 }
   template <typename F=fmr::Phys_float, typename G=fmr::Phys_float> inline
   fmr::Local_int set_bc0 (F* vals, const fmr::BCList<G>& bcs){// sets listed dof to 0
-    const auto n = fmr::Local_int(bcs.size());
+    const auto n = fmr::Local_int(bcs.dofs.size());
     if (n>0) {
       for (fmr::Local_int i = 0; i < n; ++i) {
-        vals[bcs[i].dof] = F(0);// Set vals.
+        vals[bcs.dofs[i]] = F(0);// Set vals.
     } }
   return n;
 }
   template <typename F=fmr::Phys_float, typename G=fmr::Phys_float> inline
   fmr::Local_int sum_bcs (F* vals, const fmr::BCList<G>& bcs){
-  const auto n = fmr::Local_int(bcs.size());
+  const auto n = fmr::Local_int(bcs.dofs.size());
     if (n>0) {
     for (fmr::Local_int i = 0; i < n; ++i) {
-      vals[bcs[i].dof] += F(bcs[i].val);// Sum vals.
+      vals[bcs.dofs[i]] += F(bcs.vals[i]);// Sum vals.
     } }
   return n;
 }
@@ -130,10 +117,10 @@ void pcgs_kern_init_a_1 (F* r, const F* f,
   }
     if (bc_n > 0) {
       for (fmr::Local_int i = 0; i < bc_n; ++i) {// does inline
-        r[(*load_bc)[i].dof] += F((*load_bc)[i].val);// RHS
+        r[load_bc->dofs[i]] += F(load_bc->vals[i]);// RHS
     } }
 }
-template <typename F=fmr::Phys_float, typename G>
+template <typename F=fmr::Phys_float, typename G> inline
 void pcgs_kern_init_b_ref (F* p, const G* Minv, const F* r,
   const fmr::Local_int dofs_n) noexcept {
   // p = Minv * r : initial gradient descent direction (p)
@@ -151,7 +138,7 @@ F pcgs_kern_init_c_ref (F* r, const F* p,
   }
   return zet2;
 }
-template <typename F=fmr::Phys_float> static constexpr
+template <typename F=fmr::Phys_float> inline static constexpr
 F pcgs_kern_iter_a_ref
   (const F* p, const F* f, const fmr::Local_int dofs_n) noexcept {
   // gamma = p dot f : reduce
@@ -293,9 +280,9 @@ template <typename M> inline FMR_ALWAYS_INLINE
 F init_a (F* f, const M* Minv, const fmr::BCList<F>& load_bc,
   const fmr::Local_int ndof)
 {
-  count_flops(ndof, load_bc.size());
+  count_flops(ndof, load_bc.dofs.size());
   pcgs_kern_init_a_1(&r[0], &f[0], &load_bc, //TODO did inline before, now does not.
-    fmr::Local_int(load_bc.size()), ndof);
+    fmr::Local_int(load_bc.dofs.size()), ndof);
   pcgs_kern_init_b_ref(&p[0], &Minv[0], &r[0], ndof);
   zet2 = pcgs_kern_init_c_ref(&r[0], &p[0], ndof);
   return zet2;
@@ -303,7 +290,7 @@ F init_a (F* f, const M* Minv, const fmr::BCList<F>& load_bc,
 template <typename M> inline
 F init_ref(F* f, const M* Minv, const fmr::BCList<F>& load_bc,
     const fmr::Local_int ndof) {
-  count_flops(ndof, load_bc.size());
+  count_flops(ndof, load_bc.dofs.size());
   pcgs_kern_init_a_ref(&r[0], &f[0], &load_bc, ndof);// does not inline
   pcgs_kern_init_b_ref(&p[0], &Minv[0], &r[0], ndof);
   zet2 = pcgs_kern_init_c_ref(&r[0], &p[0], ndof);

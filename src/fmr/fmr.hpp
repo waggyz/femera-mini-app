@@ -87,17 +87,23 @@ namespace fmr {// typdefs, constants, enums
   // These boundary condition (BC) types are sized for one partition,
   // not the whole model.
   template <typename F=fmr::Phys_float>
-  struct BCItem {
-    fmr::Local_int dof;
-    F val;
-    BCItem (fmr::Local_int n, F v) : dof(n), val(v) {}
-  };
-  template <typename F=fmr::Phys_float>
-  using BCList = std::vector<BCItem<F>>;
-  //
-  template <typename F=fmr::Phys_float>
   using BCMap = std::map<fmr::Local_int, F>;// DOF id, value
   //
+  template <typename F=fmr::Phys_float>
+  struct BCList {
+    std::vector<fmr::Local_int> dofs;
+    std::vector<F> vals;
+    BCList () : dofs(), vals() {}
+    BCList (const BCMap<F>& bc_map)
+    : dofs(bc_map.size()), vals(bc_map.size()) {// construct from BCMap
+      std::size_t i = 0;
+      for (const auto& bc : bc_map) {
+        dofs[i] = bc.first;
+        vals[i] = bc.second;
+        ++i;
+      }
+    }
+  };
   enum class Application : fmr::Enum_int { None=0, Error, Unknown,
     //#include "sims-application-enum.inc"// TODO generate from pymera
     Handler,

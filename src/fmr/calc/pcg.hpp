@@ -8,11 +8,11 @@
 #include <immintrin.h>
 
 namespace fmr { namespace calc {
-
-  // General kernels return the most performant implementation available.
-  // These are defined here.
-  //
-template <typename F=fmr::Phys_float> static constexpr
+//
+// General kernels return the most performant implementation available.
+// These are defined here.
+//
+template <typename F=fmr::Phys_float> inline static constexpr
 F pcgs_kern_iter_a
   (const F* p, const F* f, const fmr::Local_int dofs_n) noexcept {
       return (pcgs_kern_iter_a_ref(p, f, dofs_n));
@@ -26,10 +26,10 @@ F pcgs_kern_iter_a
   // pcg_kern_iter_gh_ref merges kernels _g_ref and _h_ref into a single kernel.
   // This still requires pcg_kern_iter_gh defined above for dispatch.
   //
-template <typename F=fmr::Phys_float> static constexpr
+template <typename F=fmr::Phys_float> inline static constexpr
 F pcgs_kern_iter_a_ref
   (const F* p, const F* f, const fmr::Local_int dofs_n) noexcept;
-
+//
 } }//end namespace fmr::calc
 
 #include "pcg.ipp"
