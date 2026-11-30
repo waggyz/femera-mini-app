@@ -12,7 +12,7 @@
 namespace fmr { namespace form {
 
   template <typename V> static
-  std::string si_unit (const V value, std::string unit,
+  std::string unit_si (const V value, std::string unit,
     const int min_digits = 2, const bool is_signed = false);
   template <typename V> static
   std::string si_time (const V seconds,
@@ -34,7 +34,7 @@ namespace femera { namespace form {
 
   size_t utf8_visible_strlen(const std::string& str);
 
-  std::string si_unit (const double val, std::string unit,
+  std::string unit_si (const double val, std::string unit,
     const int min_digits, const std::string signchar);// defined in form.cpp
 
   template <typename ...Args> static

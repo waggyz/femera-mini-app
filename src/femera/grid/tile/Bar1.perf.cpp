@@ -24,23 +24,23 @@ namespace femera { namespace grid {
     mini->data->send (fmr::out, "perf", "Elem", label.c_str(),
       "(%i) %s: %s/%s test: %s",
       test_case,
-      fmr::form::si_unit (perf.get_busy_unit_speed (), "el  /s").c_str(),
-      fmr::form::si_unit (perf.get_unit (), "el  ").c_str(),
-      fmr::form::si_unit (this_time, "s").c_str(),
-      fmr::form::si_unit (test_count, "reps").c_str());
+      fmr::form::unit_si (perf.get_busy_unit_speed (), "el  /s").c_str(),
+      fmr::form::unit_si (perf.get_unit (), "el  ").c_str(),
+      fmr::form::unit_si (this_time, "s").c_str(),
+      fmr::form::unit_si (test_count, "reps").c_str());
     mini->data->send (fmr::out, "perf", "Elem", label.c_str(),
       "(%i) %s: %s/%s   AI: %s",
       test_case,
-      fmr::form::si_unit (perf.get_busy_flop_speed (), "iops/s").c_str(),
-      fmr::form::si_unit (perf.get_flop (), "iops").c_str(),
-      fmr::form::si_unit (this_time, "s").c_str(),
-      fmr::form::si_unit (double(perf.get_arithmetic_intensity ()), "iops/B").c_str());
+      fmr::form::unit_si (perf.get_busy_flop_speed (), "iops/s").c_str(),
+      fmr::form::unit_si (perf.get_flop (), "iops").c_str(),
+      fmr::form::unit_si (this_time, "s").c_str(),
+      fmr::form::unit_si (double(perf.get_arithmetic_intensity ()), "iops/B").c_str());
     mini->data->send (fmr::out, "perf", "Elem", label.c_str(),
       "(%i) %s: %s/%s chck: %u",
       test_case,
-      fmr::form::si_unit (perf.get_busy_data_speed (), "B   /s").c_str(),
-      fmr::form::si_unit (perf.get_byte (), "B   ").c_str(),
-      fmr::form::si_unit (this_time, "s").c_str(),
+      fmr::form::unit_si (perf.get_busy_data_speed (), "B   /s").c_str(),
+      fmr::form::unit_si (perf.get_byte (), "B   ").c_str(),
+      fmr::form::unit_si (this_time, "s").c_str(),
       check);
   }
 

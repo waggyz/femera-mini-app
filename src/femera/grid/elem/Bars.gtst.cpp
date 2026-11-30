@@ -24,7 +24,7 @@ namespace femera { namespace grid { namespace elem {
 
 template <typename F, typename G>
 void check_mixed_precision_bcs () {
-  const std::vector<test::BCitem<G>> bcs = {{0, G(1.25)}, {2, G(-0.5)}};
+  const std::vector<fmr::BCItem<G>> bcs = {{0, G(1.25)}, {2, G(-0.5)}};
   F vals[] = {F(4), F(5), F(6)};
   EXPECT_EQ(test::set_bcs(vals, bcs), 2u);
   EXPECT_EQ(vals[0], F(1.25));
@@ -39,11 +39,13 @@ void check_mixed_precision_bcs () {
   EXPECT_EQ(vals[1], F(5));
   EXPECT_EQ(vals[2], F(0));
 
-  const std::vector<test::BCitem<G>> empty;
+  const std::vector<fmr::BCItem<G>> empty;
   EXPECT_EQ(test::set_bcs(vals, empty), 0u);
   EXPECT_EQ(test::sum_bcs(vals, empty), 0u);
   EXPECT_EQ(test::set_bc0(vals, empty), 0u);
+  EXPECT_EQ(vals[0], F(0));
   EXPECT_EQ(vals[1], F(5));
+  EXPECT_EQ(vals[2], F(0));
 }
 
 TEST( GridElemBars, MixedPrecisionBoundaryConditions ){
@@ -66,8 +68,8 @@ static void check_bar_prototype_case (
   float minv[10];
   for (fmr::Local_int i = 0; i < dofs_n; ++i) { minv[i] = 1.0f; }
 
-  test::BClist disp_bc = {{0, 0.0}};
-  test::BClist load_bc;
+  fmr::BCList<fmr::Phys_float> disp_bc = {{0, 0.0}};
+  fmr::BCList<fmr::Phys_float> load_bc;
   if (!force_controlled) {
     disp_bc.emplace_back(dofs_n - 1, end_disp);
   } else {
@@ -160,8 +162,8 @@ TEST( GridElemBars, PrototypeSolverFlopCount ){
   double u_a[] = {0.0, 0.0, 0.0};
   double u_ref[] = {0.0, 0.0, 0.0};
   float minv[] = {1.0f, 1.0f, 1.0f};
-  const test::BClist no_load;
-  const test::BClist loads = {{0, 4.0}, {2, 1.0}};
+  const fmr::BCList<fmr::Phys_float> no_load;
+  const fmr::BCList<fmr::Phys_float> loads = {{0, 4.0}, {2, 1.0}};
   test::PCGsProto<double> solver_a;
   test::PCGsProto<double> solver_ref;
   EXPECT_EQ(solver_a.get_init_flop(), 0u);

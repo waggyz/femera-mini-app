@@ -31,23 +31,23 @@ namespace femera { namespace test {
     mini->data->send (fmr::out, "math", "smat", label.c_str(),
       "(%i) %s: %s/%s, errs: %u",
       test_case,
-      fmr::form::si_unit (perf.get_busy_unit_speed (), "inv /s").c_str(),
-      fmr::form::si_unit (perf.get_unit (), "inv ").c_str(),
-      fmr::form::si_unit (this_time, "s").c_str(),
+      fmr::form::unit_si (perf.get_busy_unit_speed (), "inv /s").c_str(),
+      fmr::form::unit_si (perf.get_unit (), "inv ").c_str(),
+      fmr::form::unit_si (this_time, "s").c_str(),
       bad_dets);
     mini->data->send (fmr::out, "math", "smat", label.c_str(),
       "(%i) %s: %s/%s, reps: %u",
       test_case,
-      fmr::form::si_unit (perf.get_busy_flop_speed (), "flop/s").c_str(),
-      fmr::form::si_unit (perf.get_flop (), "flop").c_str(),
-      fmr::form::si_unit (this_time, "s").c_str(),
+      fmr::form::unit_si (perf.get_busy_flop_speed (), "flop/s").c_str(),
+      fmr::form::unit_si (perf.get_flop (), "flop").c_str(),
+      fmr::form::unit_si (this_time, "s").c_str(),
       test_count);
     mini->data->send (fmr::out, "math", "smat", label.c_str(),
       "(%i) %s: %s/%s,   AI: %g",
       test_case,
-      fmr::form::si_unit (perf.get_busy_data_speed (), "B   /s").c_str(),
-      fmr::form::si_unit (perf.get_byte (), "B   ").c_str(),
-      fmr::form::si_unit (this_time, "s").c_str(),
+      fmr::form::unit_si (perf.get_busy_data_speed (), "B   /s").c_str(),
+      fmr::form::unit_si (perf.get_byte (), "B   ").c_str(),
+      fmr::form::unit_si (this_time, "s").c_str(),
       double(perf.get_arithmetic_intensity ()));
   }
 

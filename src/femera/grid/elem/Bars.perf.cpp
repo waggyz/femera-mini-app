@@ -29,30 +29,30 @@ fmr::perf::Meter <fmr::Perf_int, fmr::Perf_float>& perf,
 fmr::Perf_float this_time,
 fmr::Local_int iter_count, uint test_count)  {
   //
-  mini->data->send (fmr::out, "elem", "Bars", label.c_str(),
+  mini->data->send (fmr::out, "Bar1", "PCGs", label.c_str(),
     "%s +%s=%s/%s, case: %u",
-    fmr::form::si_unit (perf.get_busy_s (), "s").c_str(),
-    fmr::form::si_unit (perf.get_idle_s (), "s").c_str(),
-    fmr::form::si_unit (perf.get_busy_s ()+perf.get_idle_s (), "s").c_str(),
-    fmr::form::si_unit (this_time, "s").c_str(),
+    fmr::form::unit_si (perf.get_busy_s (), "s").c_str(),
+    fmr::form::unit_si (perf.get_idle_s (), "s").c_str(),
+    fmr::form::unit_si (perf.get_busy_s ()+perf.get_idle_s (), "s").c_str(),
+    fmr::form::unit_si (this_time, "s").c_str(),
     load_case);
-  mini->data->send (fmr::out, "elem", "Bars", "time",
+  mini->data->send (fmr::out, "Bar1", "PCGs", "time",
     "%s: %s/%s, test: %u",
-    fmr::form::si_unit (perf.get_unit_speed (), "dof /s").c_str(),
-    fmr::form::si_unit (perf.get_unit (), perf.get_unit_name ()).c_str(),
-    fmr::form::si_unit (this_time, "s").c_str(),
+    fmr::form::unit_si (perf.get_unit_speed (), "dof /s").c_str(),
+    fmr::form::unit_si (perf.get_unit (), perf.get_unit_name ()).c_str(),
+    fmr::form::unit_si (this_time, "s").c_str(),
     test_count);
-  mini->data->send (fmr::out, "elem", "Bars", label.c_str(),
+  mini->data->send (fmr::out, "Bar1", "PCGs", label.c_str(),
     "%s: %s/%s, iter: %g",
-    fmr::form::si_unit (perf.get_busy_flop_speed (), "flop/s").c_str(),
-    fmr::form::si_unit (perf.get_flop (), "flop").c_str(),
-    fmr::form::si_unit (this_time, "s").c_str(),
+    fmr::form::unit_si (perf.get_busy_flop_speed (), "flop/s").c_str(),
+    fmr::form::unit_si (perf.get_flop (), "flop").c_str(),
+    fmr::form::unit_si (this_time, "s").c_str(),
     double(iter_count));
-  mini->data->send (fmr::out, "elem", "Bars", "time",
+  mini->data->send (fmr::out, "Bar1", "PCGs", "time",
     "%s: %s/%s,   AI: %g",
-    fmr::form::si_unit (perf.get_data_speed (), "B   /s").c_str(),
-    fmr::form::si_unit (perf.get_byte (), "B   ").c_str(),
-    fmr::form::si_unit (this_time, "s").c_str(),
+    fmr::form::unit_si (perf.get_data_speed (), "B   /s").c_str(),
+    fmr::form::unit_si (perf.get_byte (), "B   ").c_str(),
+    fmr::form::unit_si (this_time, "s").c_str(),
     double(perf.get_arithmetic_intensity ()));
 }
 fmr::Exit_int main (int argc, char** argv) {
@@ -149,11 +149,11 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
   auto data_u = std::valarray<fmr::Phys_float>(fmr::Phys_float(0.0), part_dofs_n);
   //TODO init part_u to constant strain (potential field strength).
   //
-  femera::grid::test::BClist part_disp_bc;
-  femera::grid::test::BClist part_load_bc;
+  fmr::BCList<fmr::Phys_float> part_disp_bc;
+  fmr::BCList<fmr::Phys_float> part_load_bc;
   {// Scope boundary condition maps. These sort and dedupe BCs.
-    femera::grid::test::BCmap map_disp_bc;
-    femera::grid::test::BCmap map_load_bc;
+    fmr::BCMap<fmr::Phys_float> map_disp_bc;
+    fmr::BCMap<fmr::Phys_float> map_load_bc;
     //
     map_disp_bc[0] = fmr::Phys_float(0.0);// Fix left end.
     //
@@ -183,7 +183,7 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
     // Copy maps to lists.
     for (const auto &p : map_disp_bc) {
       part_disp_bc.emplace_back(p.first, p.second);
-      //part_disp_bc.emplace_back(BCitem<>(p.first, p.second));
+      //part_disp_bc.emplace_back(BCItem<>(p.first, p.second));
     }
     for (const auto &p : map_load_bc) {
       part_load_bc.emplace_back(p.first, p.second);
@@ -211,7 +211,7 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
       iter_max = static_cast<fmr::Local_int>
         (targ_time / time_est * iter_max + 1);
     }
-    mini->data->send(fmr::log, "Bars","perf","test",
+    mini->data->send(fmr::log, "Bar1","PCGs","test",
       "%ux %u iter %0.2fs target", test_n, iter_max, targ_time);
    }
   fmr::Local_int bad_jac_n = 0;
@@ -472,11 +472,11 @@ FMR_WARN_INLINE_ON
   data_byte_size += slvr.get_byte_size ();
   mini->data->send (fmr::log, "Bar1", "PCGs", "data",
     "%s/%s: %s + %s + %s",
-    fmr::form::si_unit (part_data_size, "B").c_str(),
-    fmr::form::si_unit (data_byte_size, "B").c_str(),//allocated
-    fmr::form::si_unit (data_scal_size, "B").c_str(),
-    fmr::form::si_unit (data_node_size / part_node_n, "B/node").c_str(),
-    fmr::form::si_unit (data_elem_size / part_elem_n, "B/elem").c_str()
+    fmr::form::unit_si (part_data_size, "B").c_str(),
+    fmr::form::unit_si (data_byte_size, "B").c_str(),//allocated
+    fmr::form::unit_si (data_scal_size, "B").c_str(),
+    fmr::form::unit_si (data_node_size / part_node_n, "B/node").c_str(),
+    fmr::form::unit_si (data_elem_size / part_elem_n, "B/elem").c_str()
   );
   {
 FMR_WARN_INLINE_OFF

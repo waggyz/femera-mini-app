@@ -5,7 +5,7 @@
 
 // Generalized functions call the most performant implementation. =============
 template <fmr::Dim_int D, typename F> static inline
-F fmr::math::smat_det (const F* mat){
+F fmr::math::smat_det (const F* mat) noexcept{
   static_assert(D >= 1 && D <= 4,
                 "smat_det supports only dimensions 1, 2, 3, and 4");
   if (D == 1) return mat[0];// too trivial to test
@@ -14,7 +14,7 @@ F fmr::math::smat_det (const F* mat){
   return fmr::math::m4x4_det_ref(mat);//TODO Test variants?
 }
 template <fmr::Dim_int D, typename F> static inline
-int fmr::math::smat_invt_det (F* invt_det, const F* mat){
+int fmr::math::smat_invt_det (F* invt_det, const F* mat) noexcept {
   static_assert(D >= 1 && D <= 4,
                 "smat_det supports only dimensions 1, 2, 3, and 4");
   if (D == 1) return fmr::math::m1x1_invt_det_ref(invt_det, mat);
@@ -27,7 +27,7 @@ FMR_WARN_INLINE_ON
   return fmr::math::m4x4_invt_det_ref(invt_det, mat);//TODO test variants.
 }
 template <fmr::Dim_int D, typename F> static inline
-int fmr::math::smat_pinv_col_ref (F* pinv, const F* col){
+int fmr::math::smat_pinv_col_ref (F* pinv, const F* col) noexcept {
   static_assert(D >= 1 && D <= 4,
                 "smat_pinv_col_ref supports dimensions 1 through 4");
   F norm_sq = F(0);
@@ -40,11 +40,11 @@ int fmr::math::smat_pinv_col_ref (F* pinv, const F* col){
 #if 0
 // Default variants call the most performant implementation. ==================
 template <typename F> static inline
-F fmr::math::m3x3_det (const F* mat){// 12 FLOP
+F fmr::math::m3x3_det (const F* mat) noexcept {// 12 FLOP
 	return fmr::math::m3x3_det_ref (mat);
 }
 template <typename F> static inline
-int fmr::math::m3x3_invt_det (F* invt_det, const F* mat){
+int fmr::math::m3x3_invt_det (F* invt_det, const F* mat) noexcept{
   return fmr::math::m3x3_invt_det_ref(invt_det, mat);
 }
 #endif
@@ -52,7 +52,7 @@ int fmr::math::m3x3_invt_det (F* invt_det, const F* mat){
 template <typename F> static inline
 FMR_ALWAYS_INLINE
 int fmr::math::smat_mmul_ref (F* prod, const F* mat1, const F* mat2,
-  fmr::Dim_int m, fmr::Dim_int n, fmr::Dim_int p){// n is the common dimension.
+  fmr::Dim_int m, fmr::Dim_int n, fmr::Dim_int p) noexcept{// n is the common dimension.
   for (fmr::Dim_int i = 0; i < m; ++i) {
     for (fmr::Dim_int j = 0; j < p; ++j) {
       F sum = F(0);
@@ -67,7 +67,7 @@ int fmr::math::smat_mmul_ref (F* prod, const F* mat1, const F* mat2,
 template <typename F> static inline
 FMR_ALWAYS_INLINE
 int fmr::math::smat_tmul_ref (F* prod, const F* mat1, const F* mat2,// m1 is treated as transposed
-  fmr::Dim_int m, fmr::Dim_int n, fmr::Dim_int p){
+  fmr::Dim_int m, fmr::Dim_int n, fmr::Dim_int p) noexcept{
     for (fmr::Dim_int i = 0; i < m; ++i) {
       for (fmr::Dim_int j = 0; j < p; ++j) {
         F sum = F(0);
@@ -83,7 +83,7 @@ int fmr::math::smat_tmul_ref (F* prod, const F* mat1, const F* mat2,// m1 is tre
 // Helpers ====================================================================
 
 template <typename F> static inline
-void smat_cofactors3_ref (F* cofactors, const F* mat)// 27 FLOP
+void smat_cofactors3_ref (F* cofactors, const F* mat) noexcept// 27 FLOP
 {
 	cofactors[0] = mat[4]*mat[8] - mat[5]*mat[7];
 	cofactors[1] = mat[5]*mat[6] - mat[3]*mat[8];
@@ -97,7 +97,7 @@ void smat_cofactors3_ref (F* cofactors, const F* mat)// 27 FLOP
 }
 
 template <typename F> static inline
-void smat_cofactors4_ref (F* cofactors, const F* mat)
+void smat_cofactors4_ref (F* cofactors, const F* mat) noexcept
 {
 	F minor[9];
 	for (int row = 0; row < 4; ++row) {
@@ -117,27 +117,27 @@ void smat_cofactors4_ref (F* cofactors, const F* mat)
 }
 // Test variants ==============================================================
 template <typename F> static inline
-F fmr::math::m3x3_det_ref (const F* mat){// 12 FLOP
+F fmr::math::m3x3_det_ref (const F* mat) noexcept{// 12 FLOP
 	return mat[0]*(mat[4]*mat[8] - mat[5]*mat[7])
 	     - mat[1]*(mat[3]*mat[8] - mat[5]*mat[6])
 	     + mat[2]*(mat[3]*mat[7] - mat[4]*mat[6]);
 }
 template <typename F> static inline
-F fmr::math::m4x4_det_ref (const F* mat){// 64 FLOP
+F fmr::math::m4x4_det_ref (const F* mat) noexcept{// 64 FLOP
 	F cof[16];
 	smat_cofactors4_ref(cof, mat);
 	return mat[0]*cof[0] + mat[1]*cof[1] + mat[2]*cof[2] + mat[3]*cof[3];
 }
 
 template <typename F> static inline
-int ::fmr::math::m1x1_inv_ref (F* inv, const F* mat)
+int ::fmr::math::m1x1_inv_ref (F* inv, const F* mat) noexcept
 {
 	if (::fmr::math::are_equal(mat[0], F(0))) return 1;// FLOP not counted
 	inv[0] = F(1)/mat[0];
 	return mat[0] < F(0) ? -1 : 0;
 }
 template <typename F> static inline
-int ::fmr::math::m1x1_inv_det_ref (F* inv_det, const F* mat)
+int ::fmr::math::m1x1_inv_det_ref (F* inv_det, const F* mat) noexcept
 {
 	inv_det[1] = mat[0];
 	if (::fmr::math::are_equal(inv_det[1], F(0))) return 1;// FLOP not counted
@@ -145,7 +145,7 @@ int ::fmr::math::m1x1_inv_det_ref (F* inv_det, const F* mat)
 	return mat[0] < F(0) ? -1 : 0;
 }
 template <typename F> static inline
-int ::fmr::math::m1x1_invt_det_ref (F* invt_det, const F* mat)
+int ::fmr::math::m1x1_invt_det_ref (F* invt_det, const F* mat) noexcept
 {
 	invt_det[1] = mat[0];
 	if (::fmr::math::are_equal(invt_det[1], F(0))) return 1;// FLOP not counted
@@ -153,7 +153,7 @@ int ::fmr::math::m1x1_invt_det_ref (F* invt_det, const F* mat)
 	return mat[0] < F(0) ? -1 : 0;
 }
 template <typename F> static inline
-int ::fmr::math::m2x2_inv_ref (F* inv, const F* mat)
+int ::fmr::math::m2x2_inv_ref (F* inv, const F* mat) noexcept
 {
 	const F det = mat[0]*mat[3] - mat[1]*mat[2];
 	if (::fmr::math::are_equal(det, F(0))) return 1;// FLOP not counted
@@ -165,7 +165,7 @@ int ::fmr::math::m2x2_inv_ref (F* inv, const F* mat)
 	return det < F(0) ? -1 : 0;
 }
 template <typename F> static inline
-int ::fmr::math::m2x2_inv_a (F* inv, const F* mat)
+int ::fmr::math::m2x2_inv_a (F* inv, const F* mat) noexcept
 {
 	const F det = mat[0]*mat[3] - mat[1]*mat[2];
 	if (::fmr::math::are_equal(det, F(0))) return 1;// FLOP not counted
@@ -178,7 +178,7 @@ int ::fmr::math::m2x2_inv_a (F* inv, const F* mat)
 	return det < F(0) ? -1 : 0;
 }
 template <typename F> static inline
-int ::fmr::math::m2x2_inv_b (F* inv, const F* mat)
+int ::fmr::math::m2x2_inv_b (F* inv, const F* mat) noexcept
 {
 	inv[0] =  mat[3];
 	inv[1] = -mat[1];
@@ -191,7 +191,7 @@ int ::fmr::math::m2x2_inv_b (F* inv, const F* mat)
 	return det < F(0) ? -1 : 0;
 }
 template <typename F> static inline// matrix inverse & determinant
-int ::fmr::math::m2x2_inv_det_ref (F* inv_det, const F* mat)
+int ::fmr::math::m2x2_inv_det_ref (F* inv_det, const F* mat) noexcept
 // returns false if not invertible (determinant is zero)
 {
 	inv_det[4] = mat[0]*mat[3] - mat[1]*mat[2];// det
@@ -204,7 +204,7 @@ int ::fmr::math::m2x2_inv_det_ref (F* inv_det, const F* mat)
 	return inv_det[4] < F(0) ? -1 : 0;
 }
 template <typename F> static inline// matrix inverse transposed & determinant
-int ::fmr::math::m2x2_invt_det_ref (F* invt_det, const F* mat)
+int ::fmr::math::m2x2_invt_det_ref (F* invt_det, const F* mat) noexcept
 // returns false if not invertible (determinant is zero)
 {
 	const F det = mat[0]*mat[3] - mat[1]*mat[2];
@@ -219,7 +219,7 @@ int ::fmr::math::m2x2_invt_det_ref (F* invt_det, const F* mat)
 }
 
 template <typename F> static inline
-int ::fmr::math::m3x3_inv_ref (F* inv, const F* mat)// 41 FLOP
+int ::fmr::math::m3x3_inv_ref (F* inv, const F* mat) noexcept// 41 FLOP
 {
 	F cofactors[9];
 	smat_cofactors3_ref(cofactors, mat);// 27 FLOP
@@ -233,7 +233,7 @@ int ::fmr::math::m3x3_inv_ref (F* inv, const F* mat)// 41 FLOP
 	return det < F(0) ? -1 : 0;
 }
 template <typename F> static inline// matrix inverse & determinant
-int ::fmr::math::m3x3_inv_det_ref (F* inv_det, const F* mat)
+int ::fmr::math::m3x3_inv_det_ref (F* inv_det, const F* mat) noexcept
 {
 	F cofactors[9];
 	smat_cofactors3_ref(cofactors, mat);
@@ -247,7 +247,7 @@ int ::fmr::math::m3x3_inv_det_ref (F* inv_det, const F* mat)
 	return inv_det[9] < F(0) ? -1 : 0;
 }
 template <typename F> static inline// matrix inverse transposed & determinant
-int ::fmr::math::m3x3_invt_det_ref (F* invt_det, const F* mat)
+int ::fmr::math::m3x3_invt_det_ref (F* invt_det, const F* mat) noexcept
 {
 	F cofactors[9];
 	smat_cofactors3_ref(cofactors, mat);
@@ -261,7 +261,7 @@ int ::fmr::math::m3x3_invt_det_ref (F* invt_det, const F* mat)
 }
 
 template <typename F> static inline
-int ::fmr::math::m3x3_inv_a (F* inv, const F* mat)// 36 + 12 +1 = 49 FLOP
+int ::fmr::math::m3x3_inv_a (F* inv, const F* mat) noexcept// 36 + 12 +1 = 49 FLOP
 {
   const F det = fmr::math::smat_det<3>(mat);// 12 FLOP
 	if (::fmr::math::are_equal(det, F(0))) return 1;// FLOP not counted
@@ -283,7 +283,7 @@ int ::fmr::math::m3x3_inv_a (F* inv, const F* mat)// 36 + 12 +1 = 49 FLOP
 	return inv_det < F(0) ? -1 : 0;
 }
 template <typename F> static inline// matrix inverse transposed & determinant
-int ::fmr::math::m3x3_invt_det_a (F* invt_det, const F* mat)
+int ::fmr::math::m3x3_invt_det_a (F* invt_det, const F* mat) noexcept
 {
   invt_det[9] = fmr::math::smat_det<3>(mat);// 12 FLOP
 	if (::fmr::math::are_equal(invt_det[9], F(0))) return 1;// FLOP not counted
@@ -307,7 +307,7 @@ int ::fmr::math::m3x3_invt_det_a (F* invt_det, const F* mat)
 
 
 template <typename F> static inline
-int ::fmr::math::m4x4_inv_ref (F* inv, const F* mat)
+int ::fmr::math::m4x4_inv_ref (F* inv, const F* mat) noexcept
 {
 	F cofactors[16];
 	smat_cofactors4_ref(cofactors, mat);// 6 FLOP
@@ -321,7 +321,7 @@ int ::fmr::math::m4x4_inv_ref (F* inv, const F* mat)
 	return det < F(0) ? -1 : 0;
 }
 template <typename F> static inline// matrix inverse & determinant
-int ::fmr::math::m4x4_inv_det_ref (F* inv_det, const F* mat)
+int ::fmr::math::m4x4_inv_det_ref (F* inv_det, const F* mat) noexcept
 {
 	F cofactors[16];
 	smat_cofactors4_ref(cofactors, mat);
@@ -335,7 +335,7 @@ int ::fmr::math::m4x4_inv_det_ref (F* inv_det, const F* mat)
 	return inv_det[16] < F(0) ? -1 : 0;
 }
 template <typename F> static inline// matrix inverse transposed & determinant
-int ::fmr::math::m4x4_invt_det_ref (F* invt_det, const F* mat)
+int ::fmr::math::m4x4_invt_det_ref (F* invt_det, const F* mat) noexcept
 {
 	F cofactors[16];
 	smat_cofactors4_ref(cofactors, mat);

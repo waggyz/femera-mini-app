@@ -99,9 +99,9 @@ namespace femera { namespace test {
 #endif
     mini->data->send (fmr::out, "vals", "zero", "perf",
       "%s, %s in %s (check %g == 0)",
-      fmr::form::si_unit (speed, "B/s").c_str(),
-      fmr::form::si_unit (perf.get_byte (), "B").c_str(),
-      fmr::form::si_unit (time, "s").c_str(), sum);
+      fmr::form::unit_si (speed, "B/s").c_str(),
+      fmr::form::unit_si (perf.get_byte (), "B").c_str(),
+      fmr::form::unit_si (time, "s").c_str(), sum);
     return double (speed);
   }
 #define FMR_TEST_LOCAL_VEC0
@@ -141,9 +141,9 @@ namespace femera { namespace test {
 FMR_WARN_INLINE_OFF
     mini->data->send (fmr::out, "vals", "vec2", "perf",
       "%s, %s in %s (check %g ?= 0)",
-      fmr::form::si_unit (speed, "B/s").c_str(),
-      fmr::form::si_unit (perf.get_byte (), "B").c_str(),
-      fmr::form::si_unit (time, "s").c_str(), sum);
+      fmr::form::unit_si (speed, "B/s").c_str(),
+      fmr::form::unit_si (perf.get_byte (), "B").c_str(),
+      fmr::form::unit_si (time, "s").c_str(), sum);
 FMR_WARN_INLINE_ON
     return double (speed);
   }

@@ -3,11 +3,11 @@
 
 namespace fmr {
   template <typename V> static
-  std::string form::si_unit (
+  std::string form::unit_si (
   const V val, std::string unit, const int md, const bool is_signed) {
     const std::string sign
       = (val < V(0)) ? "-" : (is_signed ? ((val > V(0)) ? "+" : " ") : "");
-    return ::femera::form::si_unit (std::abs (double (val)), unit, md, sign);
+    return ::femera::form::unit_si (std::abs (double (val)), unit, md, sign);
   }
   template <typename V> static
   std::string form::si_time (
@@ -17,7 +17,7 @@ namespace fmr {
     if (val >= V(600)) {val /= V(60); unit="h";}
     const std::string sign
       = (val < V(0)) ? "-" : (is_signed ? ((val > V(0)) ? "+" : " ") : "");
-    return ::femera::form::si_unit (std::abs (double (val)), unit, md, sign);
+    return ::femera::form::unit_si (std::abs (double (val)), unit, md, sign);
   }
   inline
   bool form::ends_with (const std::string& str, const std::string& end) {
@@ -45,10 +45,10 @@ namespace femera {
   template <typename V, typename ...Args> static
   std::string form::perf_line (const V count, const V secs,
   const std::string& unit) {
-    const auto count_str = ::fmr::form::si_unit (count, unit);
+    const auto count_str = ::fmr::form::unit_si (count, unit);
     const auto  time_str = ::fmr::form::si_time (secs);
     const auto speed_str
-      = ::fmr::form::si_unit (double (count)/double (secs), unit) + "/s";
+      = ::fmr::form::unit_si (double (count)/double (secs), unit) + "/s";
     return text_line (250, "%s /%s at %s",
       count_str.c_str(), time_str.c_str(), speed_str.c_str());
   }

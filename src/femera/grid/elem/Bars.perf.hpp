@@ -11,19 +11,18 @@
 #undef DEBUG_PRINT
 
 namespace femera { namespace grid { namespace test {
-
+#if 0
 // These are sized for one partition, not the whole model.
-typedef std::map<fmr::Local_int, fmr::Phys_float> BCmap;// DOF id, value
-//typedef std::pair<fmr::Local_int, fmr::Phys_float> BCitem_OLD;
-//TODO replace w/struct
-template <typename F=fmr::Phys_float>
-struct BCitem {
-  fmr::Local_int dof;
+using BCMap = std::map<fmr::Local_int, fmr::Phys_float>;// DOF id, value
+template <typename I=fmr::Local_int, typename F=fmr::Phys_float>
+struct BCItem {
+  I dof;
   F val;
-  BCitem (fmr::Local_int n, F v)
+  BCItem (I n, F v)
   : dof(n), val(v) {}
 };
-typedef std::vector<BCitem<>> BClist;
+using BCList = std::vector<BCItem<>>;
+#endif
 
 using femera::grid::elem::Elem;
 using femera::grid::elem::Bars;
@@ -83,7 +82,7 @@ using femera::grid::elem::Bars;
   }//end calc_bars_invt_dets
 
   template <typename F=fmr::Phys_float, typename G=fmr::Phys_float> inline
-  fmr::Local_int set_bcs (F* vals, const std::vector<BCitem<G>>& bcs){
+  fmr::Local_int set_bcs (F* vals, const fmr::BCList<G>& bcs){
     const auto n = fmr::Local_int(bcs.size());
     if (n>0) {
       for (fmr::Local_int i = 0; i < n; ++i) {
@@ -92,7 +91,7 @@ using femera::grid::elem::Bars;
   return n;
 }
   template <typename F=fmr::Phys_float, typename G=fmr::Phys_float> inline
-  fmr::Local_int set_bc0 (F* vals, const std::vector<BCitem<G>>& bcs){// sets listed dof to 0
+  fmr::Local_int set_bc0 (F* vals, const fmr::BCList<G>& bcs){// sets listed dof to 0
     const auto n = fmr::Local_int(bcs.size());
     if (n>0) {
       for (fmr::Local_int i = 0; i < n; ++i) {
@@ -101,7 +100,7 @@ using femera::grid::elem::Bars;
   return n;
 }
   template <typename F=fmr::Phys_float, typename G=fmr::Phys_float> inline
-  fmr::Local_int sum_bcs (F* vals, const std::vector<BCitem<G>>& bcs){
+  fmr::Local_int sum_bcs (F* vals, const fmr::BCList<G>& bcs){
   const auto n = fmr::Local_int(bcs.size());
     if (n>0) {
     for (fmr::Local_int i = 0; i < n; ++i) {
@@ -112,8 +111,9 @@ using femera::grid::elem::Bars;
 // PCG solver kernels =========================================================
 //
 template <typename F=fmr::Phys_float> inline
-void pcgs_kern_init_a_ref (F* r, const F* f, const BClist* load_bc,
-  const fmr::Local_int dofs_n) {
+void pcgs_kern_init_a_ref (F* r, const F* f,
+  const fmr::BCList<F>* load_bc,
+  const fmr::Local_int dofs_n) noexcept {
   // r = b - f : initial residuals (r)
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
     r[i] = -f[i];// Assume part_b are applied loads.
@@ -121,8 +121,9 @@ void pcgs_kern_init_a_ref (F* r, const F* f, const BClist* load_bc,
   sum_bcs(&r[0], *load_bc);// does not inline
 }
 template <typename F=fmr::Phys_float> inline
-void pcgs_kern_init_a_1 (F* r, const F* f, const BClist* load_bc,
-  const fmr::Local_int bc_n, const fmr::Local_int dofs_n) {
+void pcgs_kern_init_a_1 (F* r, const F* f,
+  const fmr::BCList<F>* load_bc,
+  const fmr::Local_int bc_n, const fmr::Local_int dofs_n) noexcept {
   // r = b - f : initial residuals (r)
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
     r[i] = -f[i];// Assume part_b are applied loads.
@@ -134,7 +135,7 @@ void pcgs_kern_init_a_1 (F* r, const F* f, const BClist* load_bc,
 }
 template <typename F=fmr::Phys_float, typename G>
 void pcgs_kern_init_b_ref (F* p, const G* Minv, const F* r,
-  const fmr::Local_int dofs_n) {
+  const fmr::Local_int dofs_n) noexcept {
   // p = Minv * r : initial gradient descent direction (p)
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
     p[i] = F(Minv[i]) * r[i];
@@ -142,7 +143,7 @@ void pcgs_kern_init_b_ref (F* p, const G* Minv, const F* r,
 }
 template <typename F=fmr::Phys_float> inline
 F pcgs_kern_init_c_ref (F* r, const F* p,
-  const fmr::Local_int dofs_n) {
+  const fmr::Local_int dofs_n) noexcept {
   // zet2 = r dot p : reduce initial residual norm.
   F zet2 = F(0);
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
@@ -151,7 +152,8 @@ F pcgs_kern_init_c_ref (F* r, const F* p,
   return zet2;
 }
 template <typename F=fmr::Phys_float> inline
-F pcgs_kern_iter_a_ref(const F* p, const F* f, const fmr::Local_int dofs_n) {
+F pcgs_kern_iter_a_ref
+  (const F* p, const F* f, const fmr::Local_int dofs_n) noexcept {
   // gamma = p dot f : reduce
   F gamma = F(0);
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
@@ -160,13 +162,13 @@ F pcgs_kern_iter_a_ref(const F* p, const F* f, const fmr::Local_int dofs_n) {
   return gamma;
 }
 template <typename F=fmr::Phys_float> inline
-F pcgs_kern_iter_b_ref(const F zet2, const F gamma) {
+F pcgs_kern_iter_b_ref(const F zet2, const F gamma) noexcept {
   // alpha = zet2 / gamma
   return zet2 / gamma;
 }
 template <typename F=fmr::Phys_float> inline
 void pcgs_kern_iter_c_ref (F* r, const F* f, const F alpha,
-  const fmr::Local_int dofs_n) {
+  const fmr::Local_int dofs_n) noexcept {
   // r = r - alpha * f : update residuals
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
     r[i] -= alpha * f[i];
@@ -174,14 +176,15 @@ void pcgs_kern_iter_c_ref (F* r, const F* f, const F alpha,
 }
 template <typename F=fmr::Phys_float, typename G> inline
 void pcgs_kern_iter_d_ref (F* z, const G* Minv, const F* r,
-  const fmr::Local_int dofs_n) {
+  const fmr::Local_int dofs_n) noexcept {
   // z = Minv * r : preconditioned residual
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
     z[i] = F(Minv[i]) * r[i];
   }
 }
 template <typename F=fmr::Phys_float> inline
-F pcgs_kern_iter_e_ref(const F* r, const F* z, const fmr::Local_int dofs_n) {
+F pcgs_kern_iter_e_ref
+  (const F* r, const F* z, const fmr::Local_int dofs_n) noexcept {
   // zeta = r dot z : reduce preconditioned residual norm
   F zeta = F(0);
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
@@ -191,7 +194,7 @@ F pcgs_kern_iter_e_ref(const F* r, const F* z, const fmr::Local_int dofs_n) {
 }
 template <typename F=fmr::Phys_float, typename G> inline
 F pcgs_kern_iter_cde_ref (F* r, F* z, const F* f, const G* Minv, const F alpha,
-  const fmr::Local_int dofs_n) {
+  const fmr::Local_int dofs_n) noexcept {
   // Merge steps c, d, and e: update residuals, preconditioned residual, and zeta.
   // r = r - alpha * f : update residuals
   // z = Minv * r : preconditioned residual
@@ -205,13 +208,13 @@ F pcgs_kern_iter_cde_ref (F* r, F* z, const F* f, const G* Minv, const F alpha,
   return zeta;
 }
 template <typename F=fmr::Phys_float> inline
-F pcgs_kern_iter_f_ref(const F zeta, const F zet2) {
+F pcgs_kern_iter_f_ref(const F zeta, const F zet2) noexcept {
   // beta = zeta / zet2
   return zeta / zet2;
 }
 template <typename F=fmr::Phys_float> inline
 void pcgs_kern_iter_g_ref (F* u, const F* p, const F alpha,
-  const fmr::Local_int dofs_n) {
+  const fmr::Local_int dofs_n) noexcept {
   // u = u + alpha * p : update solution
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
     u[i] += alpha * p[i];
@@ -219,7 +222,7 @@ void pcgs_kern_iter_g_ref (F* u, const F* p, const F alpha,
 }
 template <typename F=fmr::Phys_float> inline
 void pcgs_kern_iter_h_ref (F* p, const F* z, const F beta,
-  const fmr::Local_int dofs_n) {
+  const fmr::Local_int dofs_n) noexcept {
   // p = z + beta * p : update search direction
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
     p[i] = z[i] + beta * p[i];
@@ -227,7 +230,7 @@ void pcgs_kern_iter_h_ref (F* p, const F* z, const F beta,
 }
 template <typename F=fmr::Phys_float> inline
 void pcgs_kern_iter_gh_ref (F* u, F* p,
-   const F* z, const F alpha, const F beta, const fmr::Local_int dofs_n) {
+   const F* z, const F alpha, const F beta, const fmr::Local_int dofs_n) noexcept {
     // u = u + alpha * p : update solution
     for (fmr::Local_int i = 0; i < dofs_n; ++i) {
       u[i] += alpha * p[i];
@@ -236,7 +239,7 @@ void pcgs_kern_iter_gh_ref (F* u, F* p,
     }
    }
 template <typename F=fmr::Phys_float> inline
-F pcgs_kern_i_ref(const F zeta) {
+F pcgs_kern_i_ref(const F zeta) noexcept {
   // zet2 = zeta : update for next iteration
   return zeta;
 }
@@ -259,7 +262,7 @@ PCGsProto() : p(), r(), z(), zet2 (std::numeric_limits<F>::max()),
 //= default;//default constructor
 //
 template<typename M=float> inline FMR_ALWAYS_INLINE
-F init (F* f, const M* Minv, const BClist& load_bc,
+F init (F* f, const M* Minv, const fmr::BCList<F>& load_bc,
     const fmr::Local_int ndof) {
   init_data (ndof);
   return init_a (f, Minv, load_bc, ndof);
@@ -287,7 +290,7 @@ std::size_t get_byte_size() const {//NOTE includes zet2 and FLOP counters
 }
 // Kernel variations ----------------------------------------------------------
 template <typename M> inline FMR_ALWAYS_INLINE
-F init_a (F* f, const M* Minv, const BClist& load_bc,
+F init_a (F* f, const M* Minv, const fmr::BCList<F>& load_bc,
   const fmr::Local_int ndof)
 {
   count_flops(ndof, load_bc.size());
@@ -298,7 +301,7 @@ F init_a (F* f, const M* Minv, const BClist& load_bc,
   return zet2;
 }
 template <typename M> inline
-F init_ref(F* f, const M* Minv, const BClist& load_bc,
+F init_ref(F* f, const M* Minv, const fmr::BCList<F>& load_bc,
     const fmr::Local_int ndof) {
   count_flops(ndof, load_bc.size());
   pcgs_kern_init_a_ref(&r[0], &f[0], &load_bc, ndof);// does not inline
@@ -467,8 +470,8 @@ private:// ====================================================================
   //
   std::valarray<F> part_mtrl_prop;
   //
-//  BClist part_disp_bc;//TODO small class to handle BCList, BCmap, set_*_bc,...
-//  BClist data_load_bc;
+//  BCList part_disp_bc;//TODO small class to handle BCList, BCMap, set_*_bc,...
+//  BCList data_load_bc;
   //
   fmr::Dim_int node_ndof;
   fmr::Dim_int part_d;// Containing spatial dimension
@@ -684,7 +687,8 @@ public://TODO move back up later **********************************************
   //TODO variations on init and get_part_resp wit and without
   //     unstructured node_coor & jinv_dets overhead for testing.
 bool get_part_resp (F* part_f, const F* part_u,
-  const fmr::Local_int elem_mod=std::numeric_limits<fmr::Local_int>::max()) {
+  const fmr::Local_int elem_mod=std::numeric_limits<fmr::Local_int>::max())
+  noexcept {
   // Get the response (forward pass) for  any given u.
   if (!part_f || !part_u) {return false;}// Caller checks bounds.
   //

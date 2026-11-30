@@ -6,6 +6,8 @@
 #include <string>
 #include <cstdint>
 #include <array>
+#include <vector>
+#include <map>
 
 namespace femera { namespace test {
   int early_main (int* argc, char** argv);//defined in femera/Test.cpp
@@ -81,6 +83,21 @@ namespace fmr {// typdefs, constants, enums
     "Data_type enum end marker"
   };
 #endif
+  //
+  // These boundary condition (BC) types are sized for one partition,
+  // not the whole model.
+  template <typename F=fmr::Phys_float>
+  struct BCItem {
+    fmr::Local_int dof;
+    F val;
+    BCItem (fmr::Local_int n, F v) : dof(n), val(v) {}
+  };
+  template <typename F=fmr::Phys_float>
+  using BCList = std::vector<BCItem<F>>;
+  //
+  template <typename F=fmr::Phys_float>
+  using BCMap = std::map<fmr::Local_int, F>;// DOF id, value
+  //
   enum class Application : fmr::Enum_int { None=0, Error, Unknown,
     //#include "sims-application-enum.inc"// TODO generate from pymera
     Handler,

@@ -66,6 +66,7 @@ BUILD_TREE += $(BUILD_CPU)/femera/grid/elem/
 BUILD_TREE += $(BUILD_CPU)/femera/grid/tile/
 BUILD_TREE += $(BUILD_CPU)/femera/calc/
 BUILD_TREE += $(BUILD_CPU)/fmr/perf/
+BUILD_TREE += $(BUILD_CPU)/fmr/calc/
 BUILD_TREE += $(BUILD_CPU)/fmr/fems/
 BUILD_TREE += $(BUILD_CPU)/fmr/mtrl/
 BUILD_TREE += $(BUILD_CPU)/zyclops/
