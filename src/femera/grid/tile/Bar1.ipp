@@ -164,7 +164,7 @@ constexpr bool Bar1::calc_tile_elem_jacs_invt_dets (Y* jacs_dets,
   fmr::Local_int Bar1::calc_sort_halo_elem (const fmr::Local_int halo_elem_i,
     const fmr::Local_int* part_elem_dims) noexcept {
       return  (halo_elem_i <= 0) ? 0
-      : ((halo_elem_i == 1) ? Bar1::get_tile_part_elem_n(part_elem_dims) - 1
+      : ((halo_elem_i == 1) ? Bar1::get_part_elem_n(part_elem_dims) - 1
         : halo_elem_i - 1);
     }
 /*
@@ -195,7 +195,7 @@ constexpr bool Bar1::calc_tile_elem_jacs_invt_dets (Y* jacs_dets,
     }
 #endif
 #ifdef DEBUG_PRINT
-        const auto ok = tile.get_tile_part_node_coor
+        const auto ok = tile.get_part_node_coor
           (buf, n, &part_elem_dims[0], &tile_size[0]);//TODO get rid of buf?
         for (fmr::Dim_int d = 0; d < part_d; ++d) {
           part_node_coor[n * part_d + d] = buf[d];
@@ -217,7 +217,7 @@ constexpr bool Bar1::calc_tile_elem_jacs_invt_dets (Y* jacs_dets,
     const F* orig_coor
   ) noexcept{
   if (!node_conn || !node_coor || !tile_size || !part_elem_dims) return 0;
-  const auto part_elem_n = get_tile_part_elem_n (part_elem_dims);
+  const auto part_elem_n = get_part_elem_n (part_elem_dims);
   const fmr::Local_int elem_node_n = elem_p + 1;
   //
   // Connectivity: first halo elements, then the remaining elements.

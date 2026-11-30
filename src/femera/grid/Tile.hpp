@@ -54,7 +54,7 @@ class Tile {
   //
   // Structured grid element tiling ===========================================
   //
-  static constexpr fmr::Local_int get_tile_elem_n () noexcept {
+  static constexpr fmr::Local_int get_elem_n () noexcept {
     return T::tile_elem_n; }
   static constexpr fmr::Local_int get_tile_vert_n () noexcept {
     return T::tile_vert_n; }
@@ -70,15 +70,15 @@ class Tile {
   static constexpr fmr::Local_int tile_alts_n () noexcept {
     return T::tile_alts_n; }
   //
-  static constexpr fmr::Local_int get_tile_elem_node_n () noexcept {
+  static constexpr fmr::Local_int get_elem_node_n () noexcept {
     return calc_elem_node_n<T> (0);
   }
-  static constexpr fmr::Local_int get_tile_part_elem_n (
+  static constexpr fmr::Local_int get_part_elem_n (
     const fmr::Local_int* part_elem_dims)// size 3 for 1D,2D,3D elements
   noexcept {
     return calc_part_elem_n<T> (part_elem_dims, 0);
   }
-  static constexpr fmr::Local_int get_tile_part_node_n (
+  static constexpr fmr::Local_int get_part_node_n (
     const fmr::Local_int* part_elem_dims)
   noexcept {
     return T::calc_tile_part_node_n(P, part_elem_dims);
@@ -117,7 +117,7 @@ class Tile {
     return T::calc_sort_halo_elem(halo_elem_i, part_elem_dims);}
 
   // Connectivity & coordinates  coordinates ----------------------------------
-  static constexpr bool get_tile_part_node_coor (F* coor,
+  static constexpr bool get_part_node_coor (F* coor,
     const fmr::Local_int node_i,
     const fmr::Local_int* part_elem_dims,// partition dimensions nodes_x,node_y,node_z for 1D,2D,3D elems
     const F* tile_size,
@@ -126,7 +126,7 @@ class Tile {
     return T::calc_tile_part_node_coor (
       coor, node_i, P, part_elem_dims, tile_size, part_orig);
   }
-  static constexpr bool get_tile_part_node_coor (F* coor,
+  static constexpr bool get_part_node_coor (F* coor,
     const fmr::Local_int node_i,
     const fmr::Local_int* part_elem_dims,
     const F* tile_size,
@@ -142,11 +142,11 @@ class Tile {
   //
   // P1 FE meshes are the same as FD grids, regardless of element type.
 #if 0
-  constexpr bool get_tile_elem_coor_node (F* node_coor,
+  constexpr bool get_elem_coor_node (F* node_coor,
     const fmr::Local_int elem_i);
 #endif
 #if 0
-  constexpr bool get_tile_elem_node_coor(fmr::Geom_float* node_coor,
+  constexpr bool get_elem_node_coor(fmr::Geom_float* node_coor,
     const fmr::Local_int node_i,
     const fmr::Local_int node_n,
     const fmr::Geom_float* tile_size,
@@ -215,7 +215,7 @@ class Tile {
     return T::calc_tile_vert_coor (vert_coor, vert_i, part_size, tile_size, part_orig);
   }
   //
-  static constexpr bool get_tile_elem_vert_coor(//TODO need: 
+  static constexpr bool get_elem_vert_coor(//TODO need: 
     F* vert_coor,// size: vert_n * sims_d
     const fmr::Local_int elem_i, const fmr::Local_int elem_n,
     const F* tile_size, const F* part_orig)// origin should default to {0.0,0.0,0.0}
@@ -223,7 +223,7 @@ class Tile {
     noexcept {
       return T::calc_tile_elem_vert_coor (vert_coor, elem_i, elem_n, tile_size, part_orig);
     }
-  static constexpr bool get_tile_elem_coor_vert(
+  static constexpr bool get_elem_coor_vert(
     F* vert_coor,// size: vert_n * sims_d
     const fmr::Local_int elem_i, const fmr::Local_int elem_n,
     const F* tile_size, const F* part_orig)// origin should default to {0.0,0.0,0.0}
@@ -231,14 +231,14 @@ class Tile {
     noexcept {
       return T::calc_tile_elem_coor_vert (vert_coor, elem_i, elem_n, tile_size, part_orig);
     }
-  static constexpr bool get_tile_elem_vert_coor(F* vert_coor,
+  static constexpr bool get_elem_vert_coor(F* vert_coor,
     const fmr::Local_int elem_i, const fmr::Local_int* part_size,
     const F* tile_size, const F* part_orig = nullptr,
     const TilePattern pattern = {0, 0, 0}) noexcept {
     return T::calc_tile_elem_vert_coor (
       vert_coor, elem_i, part_size, tile_size, part_orig, pattern);
   }
-  static constexpr bool get_tile_elem_coor_vert(F* vert_coor,
+  static constexpr bool get_elem_coor_vert(F* vert_coor,
     const fmr::Local_int elem_i, const fmr::Local_int* part_size,
     const F* tile_size, const F* part_orig = nullptr,
     const TilePattern pattern = {0, 0, 0}) noexcept {
@@ -252,12 +252,12 @@ class Tile {
   // Bar1 needs 2*coor_n output scalars, [1/J, J], using tile_size[0] on [0,1].
   // Its affine Jacobian is independent of coor (which may be null) and order.
   //
-  static constexpr fmr::Local_int get_tile_elem_jacs_dets_size ()
+  static constexpr fmr::Local_int get_elem_jacs_dets_size ()
   noexcept {// returns data size of the Jacobian and determinant at one point.
     return T::calc_tile_elem_jacs_dets_size ();
   }
   template<typename Y>
-  static constexpr bool get_tile_elem_jacs_invt_dets(Y* jacs_dets,
+  static constexpr bool get_elem_jacs_invt_dets(Y* jacs_dets,
     const Y* coor, fmr::Local_int coor_n,
     const fmr::Local_int elem_i, const F* tile_size,
     const fmr::Dim_int p=P)
@@ -266,7 +266,7 @@ class Tile {
         (jacs_dets, coor, coor_n, elem_i, tile_size, p);
     }
   template<typename Y>
-  static constexpr bool get_tile_elem_jacs_invt_dets(Y* jacs_dets,
+  static constexpr bool get_elem_jacs_invt_dets(Y* jacs_dets,
     const Y* coor, fmr::Local_int coor_n,
     const fmr::Local_int elem_i, const F* tile_size,
     const TilePattern pattern, const fmr::Dim_int p=P)
@@ -280,12 +280,12 @@ class Tile {
   // shpg_size is the size needed for shape function gradients.
   static constexpr fmr::Local_int get_elem_shpf_size (
     const fmr::Local_int intp_n=1u) noexcept {
-    return intp_n * get_tile_elem_node_n();
+    return intp_n * get_elem_node_n();
   }
 
   static constexpr fmr::Local_int get_elem_shpg_size (
     const fmr::Local_int intp_n=1u) noexcept {
-    return intp_n * get_tile_elem_node_n() * get_elem_d();
+    return intp_n * get_elem_node_n() * get_elem_d();
   }
 
   // Copy a fixed-width record from caller-owned shape data. record_i can select
@@ -304,7 +304,7 @@ class Tile {
 
   // Mesh operations ----------------------------------------------------------
   //// Get a whole mesh (for export and testing)
-  static fmr::Local_int get_tile_part_mesh (// returns halo_elem_n
+  static fmr::Local_int get_part_mesh (// returns halo_elem_n
     fmr::Local_int* node_conn, F* node_coor,//NOTE elems halo sorted, nodes not.
     const F* tile_size,
     const fmr::Local_int* part_elem_dims,

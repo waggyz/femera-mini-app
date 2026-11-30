@@ -45,7 +45,7 @@
 "geom-d",
 "application",
 "sims-size",
-"part-algo",
+"part-calc",
 "part-n",
 "part-id",
 "geom-n",

@@ -138,7 +138,7 @@ struct Free {};
 template <fmr::Dim_int P, typename F>
 class Tile<Free, P, F> {
 public:
-  static constexpr void get_tile_elem_conn (
+  static constexpr void get_elem_conn (
     fmr::Local_int* conn, const fmr::Local_int* part_node_conn,
     const fmr::Local_int conn_n, const fmr::Local_int elem_i) noexcept {
     if (conn_n == 0) { return; }
@@ -149,7 +149,7 @@ public:
   }
 
   template <typename Y>
-  static constexpr void get_tile_elem_jacd (
+  static constexpr void get_elem_jacd (
     Y* jval, const Y* this_jacd,
     const fmr::Local_int jacd_size, const fmr::Local_int elem_i,
     const fmr::Local_int elem_intp_n, const fmr::Local_int ip) noexcept {
@@ -182,10 +182,10 @@ Either spelling is valid:
 using femera::grid::tile::Free;
 using femera::grid::tile::Tile;
 
-Tile<Free>::get_tile_elem_conn(conn, master_conn, conn_n, elem_i);
+Tile<Free>::get_elem_conn(conn, master_conn, conn_n, elem_i);
 
 Tile<Free> free;
-free.get_tile_elem_jacd(jval, master_jacd, jacd_size, elem_i, elem_intp_n, ip);
+free.get_elem_jacd(jval, master_jacd, jacd_size, elem_i, elem_intp_n, ip);
 ```
 
 Prefer qualified static calls in the performance loop to communicate that no
@@ -219,7 +219,7 @@ Geometric records are packed as `[element][integration point][record scalar]`:
   nonempty request or introduce per-fetch validation without measuring its cost.
   Optional debug assertions can be considered separately.
 
-`get_tile_elem_jacd` copies an opaque record. It does not compute, invert,
+`get_elem_jacd` copies an opaque record. It does not compute, invert,
 transpose, normalize, or validate Jacobians. Existing tile methods describe
 transposed inverse Jacobians plus a non-inverted determinant. Preserve that
 contract at their consumers; never substitute an inverse determinant or assume
@@ -313,11 +313,11 @@ public:
   static constexpr fmr::Dim_int get_elem_d () noexcept {
     return Metadata::get_elem_d();
   }
-  static constexpr fmr::Local_int get_tile_elem_node_n () noexcept {
-    return Metadata::get_tile_elem_node_n();
+  static constexpr fmr::Local_int get_elem_node_n () noexcept {
+    return Metadata::get_elem_node_n();
   }
-  static constexpr fmr::Local_int get_tile_elem_jacs_dets_size () noexcept {
-    return Metadata::get_tile_elem_jacs_dets_size();
+  static constexpr fmr::Local_int get_elem_jacs_dets_size () noexcept {
+    return Metadata::get_elem_jacs_dets_size();
   }
 };
 ```
@@ -338,13 +338,13 @@ There are two sensible typed API variants:
    preferable if `Free<Bar1>` is intended to promise a specific element layout:
 
 ```cpp
-Free<Bar1, P>::get_tile_elem_conn(conn, master_conn, elem_i);
-Free<Bar1, P>::get_tile_elem_jacd(
+Free<Bar1, P>::get_elem_conn(conn, master_conn, elem_i);
+Free<Bar1, P>::get_elem_jacd(
   jval, master_jacd, elem_i, stored_intp_n, ip);
 ```
 
-The connectivity loop uses `get_tile_elem_node_n()`. The geometric loop uses
-`get_tile_elem_jacs_dets_size()`. Their offset equations remain exactly the
+The connectivity loop uses `get_elem_node_n()`. The geometric loop uses
+`get_elem_jacs_dets_size()`. Their offset equations remain exactly the
 baseline's equations. Keep `stored_intp_n` and `ip` runtime arguments: the
 descriptor does not specify the number of stored geometric records.
 
@@ -767,14 +767,14 @@ structured `tile` for geometry metadata and initialization. Add `Tile<Free>`
 only as the stored-data fetch policy:
 
 ```cpp
-Tile<Free>::get_tile_elem_conn (
+Tile<Free>::get_elem_conn (
   &conn[0], &part_node_conn[0], conn_n, elem_i);
 ```
 
 For `[element][point][scalar]` storage, inside the integration-point loop:
 
 ```cpp
-Tile<Free>::get_tile_elem_jacd (
+Tile<Free>::get_elem_jacd (
   jval, this_jacd, jacd_size, elem_i % elem_mod, elem_intp_n, ip);
 ```
 

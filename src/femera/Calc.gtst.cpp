@@ -1,4 +1,4 @@
-#include "Algo.hpp"
+#include "Calc.hpp"
 
 #include <gtest/gtest.h>
 
@@ -18,7 +18,7 @@ namespace femera { namespace test {
 
 //...
 
-  TEST(Algo, IsOK) {
+  TEST(Calc, IsOK) {
     EXPECT_EQ( 1, 1);
   }
 
@@ -32,7 +32,7 @@ FMR_WARN_INLINE_OFF
 FMR_WARN_INLINE_ON
 }
 #else
-TEST(Algo, IsOK) {
+TEST(Calc, IsOK) {
   EXPECT_EQ( 1, 1);
 }
 int main (int argc, char** argv) {

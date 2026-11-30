@@ -71,13 +71,13 @@ namespace femera {
     class BEms; class SGms;            // boudary elem, staggered grid
 } }//end femera::grid:: namespace
 namespace femera {
-  template <typename> class Algo;      // abstract CRTP base derived from Work
-  namespace algo {                     // CRTP inheritance from Algo
+  template <typename> class Calc;      // abstract CRTP base derived from Work
+  namespace calc {                     // CRTP inheritance from Calc
     class Slvr;                        // public interface for solver handling
     class PCGs; class NCGs;            // Femera solvers
     //class Post;
     //class Plug;                      // plugins
-} }//end femera::algo:: namespace
+} }//end femera::calc:: namespace
 // typedefs -------------------------------------------------------------------
 namespace femera {
   using Work_spt = FMR_SMART_PTR <Work>;      // abstract packaging base class

@@ -10,15 +10,15 @@
 
 namespace femera {
 #if 0
-  void algo::Slvr::task_init (int* argc, char** argv) {
+  void calc::Slvr::task_init (int* argc, char** argv) {
     this->scan (argc, argv);
 #else
-  void algo::Slvr::task_init (int*, char**) {
+  void calc::Slvr::task_init (int*, char**) {
 #endif
     this->set_init (true);
   }
 #if 0
-  void algo::slvr::scan (int* argc, char** argv) {
+  void calc::slvr::scan (int* argc, char** argv) {
     if (argc != nullptr && argv != nullptr) {
       FMR_PRAGMA_OMP(omp MAIN) {//NOTE getopt is NOT thread safe.
         int ac=argc[0];// Copy getopt variables.

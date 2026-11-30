@@ -279,8 +279,8 @@ F* ptr_p() { return &p[0];
 }
 F get_res2() const { return zet2;
 }
-fmr::Global_int get_init_flop() const { return this->init_flop; }
-fmr::Global_int get_iter_flop() const { return this->iter_flop; }
+fmr::Global_int get_init_flop() const { return init_flop; }
+fmr::Global_int get_iter_flop() const { return iter_flop; }
 std::size_t get_byte_size() const {//NOTE includes zet2 and FLOP counters
   return sizeof(F) * (p.size() + r.size() + z.size() + 1)
     + 2 * sizeof(fmr::Global_int);
@@ -407,54 +407,52 @@ class MeshPhys {// This has Mesh and Phys, but Part owns part_f, part_u.
 // Structred finite element mesh part.
 public:
   MeshPhys() :
-  tile(),
-  //grid_size(),
-  //phys_size(1.0, 1.0, 1.0, 1.0),
+  // Mesh data arrays
   part_node_conn (),
   part_node_coor (),
   part_jacs_dets (),
-//  part_Minv (),
-  part_mtrl_prop (1.0, 1),
   elem_grad (),
-  elem_intp_wgts (1.0, 1),
+  // Integration rule arrays
   elem_intp_coor (),
-//
-//  part_disp_bc (),
-//  data_load_bc (),
+  elem_intp_wgts (1.0, 1),
+  // Physics data arrays
+  part_mtrl_prop (1.0, 1),
+  //  Boundary conditions?
+  //  part_disp_bc (),
+  //  data_load_bc (),
+  // Non-constexpr scalars
+  node_ndof (),
+  part_d (),
+  // Byte and FLOP counts
   init_flop(0),
   iter_flop(0),
   data_size(0),
-  byte_size(0),
-  node_ndof (),
-  part_d (),
-  tile_d (),
-  elem_d (),
-  elem_intp_n ()
-  {}
-  //
+  byte_size(0)
+  {}//end constructor (ctor) --------------------------------------------------
+  using TileBar1 = femera::grid::tile::Tile<T, P>;
   std::size_t exit() {
     // Placeholder implementation for cleanup.
     return sizeof(MeshPhys);
   }
   fmr::Local_int get_node_dofs_n() const {
-    return this->node_ndof;
+    return node_ndof;
   }
   fmr::Local_int get_part_node_n() const {
-    return tile.get_tile_part_node_n (&this->grid_size[0]);
+    return TileBar1::get_part_node_n (&this->grid_size[0]);
   }
   fmr::Local_int get_part_elem_n() const {
-    return tile.get_tile_part_elem_n (&this->grid_size[0]);
+    return TileBar1::get_part_elem_n (&this->grid_size[0]);
   }
   fmr::Local_int get_part_dofs_n() const {
-    return tile.get_tile_part_node_n (&this->grid_size[0]) * this->node_ndof;
+    return TileBar1::get_part_node_n (&this->grid_size[0]) * node_ndof;
   }
-  std::size_t get_data_size() const { return this->data_size;}// in use
-  std::size_t get_byte_size() const { return this->byte_size;}// allocated
-  fmr::Global_int get_init_flop() const { return this->init_flop; }
-  fmr::Global_int get_iter_flop() const { return this->iter_flop; }
+  std::size_t get_data_size() const { return data_size;}// in use
+  std::size_t get_byte_size() const { return byte_size;}// allocated
+  fmr::Global_int get_init_flop() const { return init_flop; }
+  fmr::Global_int get_iter_flop() const { return iter_flop; }
 //
 private:// ====================================================================
-  femera::grid::tile::Tile<T, P> tile;
+//  femera::grid::tile::Tile<T, P> tile;
   //
   fmr::Local_int grid_size[4];// lxmxn
   F phys_size[4];// phsical dimensions
@@ -462,29 +460,27 @@ private:// ====================================================================
   std::valarray<fmr::Local_int> part_node_conn;
   std::valarray<fmr::Geom_float> part_node_coor;
   std::valarray<F> part_jacs_dets;
-  // Diagonal preconditioner (already inverted & synced)
-  std::valarray<F> part_mtrl_prop;
-  //
   std::valarray<F> elem_grad;
-  std::valarray<F> elem_intp_wgts;
+  //
   std::valarray<F> elem_intp_coor;
+  std::valarray<F> elem_intp_wgts;
+  //
+  std::valarray<F> part_mtrl_prop;
   //
 //  BClist part_disp_bc;//TODO small class to handle BCList, BCmap, set_*_bc,...
 //  BClist data_load_bc;
   //
-  //fmr::Local_int grid_size[4];//TODO
-  //fmr::Local_int phys_size[4];
+  fmr::Dim_int node_ndof;
+  fmr::Dim_int part_d;// Containing spatial dimension
+  //
+  static constexpr fmr::Dim_int tile_d = TileBar1::get_tile_d();// Dimension of the tile mesh, tile_dims <= part_d
+  static constexpr fmr::Dim_int elem_d = TileBar1::get_elem_d();// Dimension of the element elem_dims <= tile_d
+  static constexpr fmr::Dim_int elem_intp_n = 1;
   //
   fmr::Global_int init_flop;
   fmr::Global_int iter_flop;
   std::size_t data_size;// in use
   std::size_t byte_size;// allocated
-  //
-  fmr::Dim_int node_ndof;
-  fmr::Dim_int part_d;// Containing spatial dimension
-  fmr::Dim_int tile_d;// Dimension of the tile mesh, tile_dims <= part_d
-  fmr::Dim_int elem_d;// Dimension of the element elem_dims <= tile_d
-  fmr::Dim_int elem_intp_n;
   //
   // Methods ------------------------------------------------------------------
   bool chck (){
@@ -494,28 +490,28 @@ private:// ====================================================================
   }
   std::size_t init_mesh_data() {// returns the total byte size of the initialized mesh data
     // Resizes internal array (if needed) and fills with zeros or ones.
-    // gsize is grid size.  const fmr::Local_int node_dofs_n = this->node_ndof;// elasticity only
+    // gsize is grid size.  const fmr::Local_int node_dofs_n = node_ndof;// elasticity only
   const fmr::Local_int part_node_n = get_part_node_n();
 //  const fmr::Local_int part_dofs_n = get_part_dofs_n();
   const fmr::Local_int part_elem_n = get_part_elem_n();
-  constexpr fmr::Local_int elem_node_n = tile.get_tile_elem_node_n();
-  const fmr::Local_int elem_jacs_dets_size = tile.get_tile_elem_jacs_dets_size();
+  static constexpr fmr::Local_int elem_node_n = TileBar1::get_elem_node_n();
+  fmr::Local_int elem_jacs_dets_size = TileBar1::get_elem_jacs_dets_size();
   //
   std::size_t byte = 0;// bytes used: size()
   std::size_t size = 0;// bytes allocated: sizeof (approximate)
   // FLOP counts---------------------------------------------------------------
   {// scope temp variables}
-    constexpr fmr::Local_int conn_n = elem_node_n;
+    static constexpr fmr::Local_int conn_n = elem_node_n;
+    static constexpr fmr::Local_int intp_n = elem_intp_n;
     constexpr fmr::Local_int dofs_n = 1;
     constexpr fmr::Local_int prop_n = 1;
     const fmr::Local_int elem_n = part_elem_n;
-    const auto intp_n = this->elem_intp_n;
     //
     // Source-level arithmetic; inverse counts assume nonsingular Jacobians.
     init_flop = 0;
     init_flop += intp_n * (P == 1 ? 0 : P == 2 ? 6 : 25);// get_poly_grad_node
     init_flop += elem_d;// tile_size
-    init_flop += fmr::Local_int(part_node_n) * (1 + 3 * 3);// get_tile_part_mesh coordinates
+    init_flop += fmr::Local_int(part_node_n) * (1 + 3 * 3);// get_part_mesh coordinates
     init_flop += 0;// calc_bars_invt_dets linear shape gradients
     init_flop += elem_n * part_d * elem_d * 2 * 2;// elem_jacs_node_coor_a
     init_flop += elem_n;// m1x1_invt_det_ref
@@ -543,8 +539,8 @@ private:// ====================================================================
     part_node_conn.resize(part_elem_n * elem_node_n);}
   byte += part_node_conn.size() * sizeof (fmr::Local_int);
   size += sizeof(part_node_conn);
-  if (part_node_coor.size() != part_node_n * this->part_d) {
-    part_node_coor.resize(part_node_n * this->part_d);
+  if (part_node_coor.size() != part_node_n * part_d) {
+    part_node_coor.resize(part_node_n * part_d);
   }
   //byte += part_node_coor.size() * sizeof (F);//NOTE not counted (temporary)
   //size += sizeof(part_node_coor);// not counted (temporary)
@@ -573,8 +569,8 @@ private:// ====================================================================
   byte += elem_grad.size() * sizeof (F);
   size += sizeof(elem_grad);
   //
-  this->data_size = byte;
-  this->byte_size = size;
+  data_size = byte;
+  byte_size = size;
   //
   return byte;
   }
@@ -600,21 +596,18 @@ std::size_t init (const fmr::Dim_int ndof, const fmr::Local_int nprop,
     const fmr::Local_int gsize[4], const F ysize[4]// total physical size
   ) {
   // These are needed to resize arrays.
-  this->part_d = 1;//TODO arg to pass in?
-  this->elem_intp_n = 1;//TODO get default from tile or element type? arg?
-  //this->tile_d = this->tile.get_tile_d();
-  this->elem_d = this->tile.get_elem_d();
-  this->node_ndof = ndof;
+  part_d = 1;//TODO arg to pass in?
+  node_ndof = ndof;
   if (gsize != nullptr) {for (int i = 0; i < 3; ++i) {grid_size[i] = gsize[i];}}
   if (ysize != nullptr) {for (int i = 0; i < 3; ++i) {phys_size[i] = ysize[i];}}
-  if (this->grid_size[0] == 0) {
+  if (grid_size[0] == 0) {
     throw std::invalid_argument("MeshPhys requires at least one bar element");
   }
   std::size_t byte = init_mesh_data();// just resizes arrays
   elem_intp_coor = F(0.5);
   elem_intp_wgts = F(1.0);
   Elem<Bars, P, F>::get_poly_grad_node(&elem_grad[0], &elem_intp_coor[0],
-    tile.get_tile_elem_node_n(), elem_intp_n);// ??? FLOP
+    TileBar1::get_elem_node_n(), elem_intp_n);// ??? FLOP
   const F tile_size[3] = {phys_size[0] / F(grid_size[0]), F(0), F(0)};// 1 FLOP
   //
   fmr::Local_int bad_jac_n = 0;
@@ -623,10 +616,10 @@ std::size_t init (const fmr::Dim_int ndof, const fmr::Local_int nprop,
 #ifdef DEBUG_PRINT
     printf("conn: %lu, coor: %lu size: %f gsize: %u d: %u jacs: %lu\n",
        part_node_conn.size(), part_node_coor.size(), F(phys_size[0]),
-       uint(grid_size[0]), uint(part_d), this->part_jacs_dets.size());
+       uint(grid_size[0]), uint(part_d), part_jacs_dets.size());
 #endif
       // Get node coordinates (temporarily).
-      tile.get_tile_part_mesh (// returns halo_elem_n, ???FLOP
+      TileBar1::get_part_mesh (// returns halo_elem_n, ???FLOP
         &part_node_conn[0], &part_node_coor[0],//NOTE elems halo sorted, nodes not.
         &tile_size[0],
         &grid_size[0],
@@ -661,7 +654,7 @@ std::size_t init (const fmr::Dim_int ndof, const fmr::Local_int nprop,
       "Swapped first half of element connectivity");
 #endif
 FMR_WARN_INLINE_OFF
-const auto this_elem_n = this->tile.get_tile_part_elem_n (&grid_size[0]);
+const auto this_elem_n = TileBar1::get_part_elem_n (&grid_size[0]);
     bad_jac_n += femera::grid::test::calc_bars_invt_dets<1>( &part_jacs_dets[0],
       &part_node_coor[0], &part_node_conn[0], this_elem_n, part_d);// ??? FLOP
 FMR_WARN_INLINE_ON
@@ -695,21 +688,21 @@ bool get_part_resp (F* part_f, const F* part_u,
   // Get the response (forward pass) for  any given u.
   if (!part_f || !part_u) {return false;}// Caller checks bounds.
   //
-  constexpr auto dofs_n = tile.get_elem_d ();//TODO refactor for constexpr DOF.
+  static constexpr auto dofs_n = TileBar1::get_elem_d ();//TODO refactor for constexpr DOF.
   // This is for elasticity, with elem_d dof/node.
   //
-  constexpr auto conn_n         = tile.get_tile_elem_node_n ();
-  constexpr auto this_elem_d    = tile.get_elem_d ();
-  constexpr auto grad_size      = tile.get_elem_shpg_size ();
-  constexpr auto jacd_size      = tile.get_tile_elem_jacs_dets_size ();
+  static constexpr auto conn_n         = TileBar1::get_elem_node_n ();
+  static constexpr auto this_elem_d    = TileBar1::get_elem_d ();
+  static constexpr auto grad_size      = TileBar1::get_elem_shpg_size ();
+  static constexpr auto jacd_size      = TileBar1::get_elem_jacs_dets_size ();
   //
   const auto this_part_d    = part_d;
-  const auto this_intp_n    = elem_intp_n;
-  const auto this_elem_n    = tile.get_tile_part_elem_n (&grid_size[0]);
-  const auto halo_elem_n    = tile.get_halo_elem_n (&grid_size[0]);
-  const auto halo_node_n    = tile.get_halo_node_n (&grid_size[0]);
+  static constexpr fmr::Local_int this_intp_n    = elem_intp_n;
+  const auto this_elem_n    = TileBar1::get_part_elem_n (&grid_size[0]);
+  const auto halo_elem_n    = TileBar1::get_halo_elem_n (&grid_size[0]);
+  const auto halo_node_n    = TileBar1::get_halo_node_n (&grid_size[0]);
   const auto part_dofs_n
-  = tile.get_tile_part_node_n (&grid_size[0]) * dofs_n;
+  = TileBar1::get_part_node_n (&grid_size[0]) * dofs_n;
   //
   // Constant arrays to copy in. (Drop the valarray overhead.)
   const auto this_jacd      = &part_jacs_dets[0];
@@ -806,7 +799,7 @@ bool get_part_resp (F* part_f, const F* part_u,
       for (fmr::Local_int h = 0; h < halo_node_n; ++h) {
 #ifdef DEBUG_PRINT
         const auto //TODO Move halo_node_list to init OR renumber nodes.
-        n = Tile<Bar1, tile.get_elem_p ()>::get_halo_node(h, &grid_size[0]);
+        n = TileBar1::get_halo_node(h, &grid_size[0]);
         if (this_iter < 5) {
           if (this_iter == 0) {
             mini->data->send (fmr::log, "sync", "halo", "node",
@@ -819,7 +812,7 @@ bool get_part_resp (F* part_f, const F* part_u,
           }
         }
 #else
-//        tile.get_halo_node(h, &grid_size[0]);
+//        TileBar1::get_halo_node(h, &grid_size[0]);
 #endif
       }
     }//end if (elem_i == halo_elem_n - 1)

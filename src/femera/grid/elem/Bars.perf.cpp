@@ -55,7 +55,6 @@ fmr::Local_int iter_count, uint test_count)  {
     fmr::form::si_unit (this_time, "s").c_str(),
     double(perf.get_arithmetic_intensity ()));
 }
-
 fmr::Exit_int main (int argc, char** argv) {
   mini->init (&argc, argv);// Prototype (un)structured partition full FEA stack.
   const auto dofs_per_s = 200e6, base_time = 1e-6;
@@ -65,9 +64,9 @@ fmr::Exit_int main (int argc, char** argv) {
   const fmr::Local_int do_elem_n = 9;// 49999 12s, 9999 0.5s
   const bool do_rand_elem_n = false;// random problem size
   //
-  constexpr bool is_free = true;// false for free, true overrides do_rand_len
+  const bool is_free = true;// false for free, true overrides do_rand_len
   //
-  const fmr::Phys_float bars_len  = 1.0;// 1m long
+  static constexpr fmr::Phys_float bars_len  = 1.0;// 1m long
   bool do_rand_len = false;// perturb nodes.//TODO save coor to check.
   // Set physics parameters. --------------------------------------------------
   //
@@ -109,8 +108,9 @@ fmr::Exit_int main (int argc, char** argv) {
   using femera::grid::tile::Tile;
   using femera::grid::tile::Bar1;
   //
-  constexpr fmr::Dim_int part_d = 1;
-  constexpr fmr::Dim_int part_elem_p = 1;//NOTE higher-order Bars don't work.
+  static constexpr fmr::Dim_int part_d = 1;
+  static constexpr fmr::Dim_int part_elem_p = 1;//NOTE higher-order Bars don't work.
+  using TileBar1 = Tile<Bar1, part_elem_p>;
   // --------------------------------------------------------------------------
   std::valarray<fmr::Local_int> data_elem_dims(3);
   data_elem_dims[0] = do_elem_n; data_elem_dims[1] = 0; data_elem_dims[2] = 0;
@@ -120,11 +120,11 @@ fmr::Exit_int main (int argc, char** argv) {
   std::valarray<fmr::Geom_float> tile_size(3);//TODO remove?
   tile_size[0] = bars_len / data_elem_dims[0];
   tile_size[1] = 0.0; tile_size[2] = 0.0;
+  //
   // Get derived mesh partition information.
-  constexpr Tile<Bar1, part_elem_p> tile;
-  const auto part_elem_n = tile.get_tile_part_elem_n (&data_elem_dims[0]);
-  const auto part_node_n = tile.get_tile_part_node_n (&data_elem_dims[0]);
-  const auto elem_node_n = tile.get_tile_elem_node_n ();// Bars elements
+const auto part_elem_n = TileBar1::get_part_elem_n (&data_elem_dims[0]);
+const auto part_node_n = TileBar1::get_part_node_n (&data_elem_dims[0]);
+static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars elements
   // Make the mesh.
   std::valarray<fmr::Local_int> data_node_conn
     (std::size_t(part_elem_n) * elem_node_n);
@@ -139,11 +139,11 @@ fmr::Exit_int main (int argc, char** argv) {
   }
 #endif
   // Initialize physics -------------------------------------------------------
-  const fmr::Local_int mtrl_prop_n = 1;
+  static constexpr fmr::Local_int mtrl_prop_n = 1;
   const std::valarray<fmr::Phys_float>
   mtrl_prop(fmr::Phys_float(mtrl_modx * bars_area), mtrl_prop_n);// N
   //
-  const fmr::Local_int node_dofs_n = part_d;// elasticity only
+  static constexpr fmr::Local_int node_dofs_n = part_d;// elasticity only
   const fmr::Local_int part_dofs_n = part_node_n * node_dofs_n;
   auto data_f = std::valarray<fmr::Phys_float>(part_dofs_n);// Zeroed in iter.
   auto data_u = std::valarray<fmr::Phys_float>(fmr::Phys_float(0.0), part_dofs_n);
@@ -228,8 +228,8 @@ fmr::Exit_int main (int argc, char** argv) {
   fmr::Local_int this_iter = 0;// Initialization counts as iter 0.
    {// Iteration internal data scope ==========================================
     // For now, pull most array allocation out of the loop.
-    //
-    const fmr::Local_int elem_jacd_size = tile.get_tile_elem_jacs_dets_size ();
+    static constexpr
+    fmr::Local_int elem_jacd_size = TileBar1::get_elem_jacs_dets_size ();
 #if 0
     printf("elems: %u, elem_jacd_size: %u\n", part_elem_n, elem_jacd_size);
 #endif
@@ -249,7 +249,7 @@ fmr::Exit_int main (int argc, char** argv) {
       // Get node coordinates (temporarily).
       std::valarray<fmr::Geom_float>
       part_node_coor(std::size_t(part_node_n) * part_d);
-      tile.get_tile_part_mesh (// returns halo_elem_n
+      TileBar1::get_part_mesh (// returns halo_elem_n
         &data_node_conn[0], &part_node_coor[0],//NOTE elems halo sorted, nodes not.
         &tile_size[0],// only [0] used for Bar1 tile
         &data_elem_dims[0],
@@ -333,7 +333,7 @@ FMR_WARN_INLINE_ON
     data_byte_size += data_f.size() * sizeof (fmr::Phys_float);
     //
     // const data in
-    data_scal_size += sizeof(tile) * 0;// static constexpr
+    //data_scal_size += sizeof(tile) * 0;// static constexpr
     data_scal_size += sizeof(iter_max);
     data_scal_size += sizeof(abs_tol2);
     data_scal_size += sizeof(rel_tol2);
@@ -342,7 +342,7 @@ FMR_WARN_INLINE_ON
     data_scal_size += sizeof(part_dofs_n);
     data_scal_size += sizeof(part_load_bc);
     data_scal_size += sizeof(fmr::Phys_float)
-    * tile.get_elem_shpg_size(elem_intp_n);
+    * TileBar1::get_elem_shpg_size(elem_intp_n);
     data_scal_size += sizeof(data_intp_wgts[0]) * 1;
     data_byte_size += data_intp_wgts.size() * sizeof (fmr::Phys_float);
     data_read_size += sizeof(data_Minv[0]) * part_node_n * node_dofs_n;
@@ -409,10 +409,10 @@ FMR_WARN_INLINE_ON
         time_iter.add_busy_time_now();// --------------------------------------
 #if 0
         if (elem_i == halo_elem_n - 1) {//TODO Synchronize halo nodes.
-          for (fmr::Local_int h = 0; h < tile.halo_node_n (); ++h)
+          for (fmr::Local_int h = 0; h < TileBar1::halo_node_n (); ++h)
   #ifdef DEBUG_PRINT
             const auto //TODO Move halo_node_list to init OR renumber nodes.
-            n = Tile<Bar1, tile.get_elem_p ()>::get_halo_node(h, &data_elem_dims[0]);
+            n = TileBar1::get_halo_node(h, &data_elem_dims[0]);
             if (this_iter < 5) {
               if (this_iter == 0) {
                 mini->data->send (fmr::log, "sync", "halo", "node",
@@ -425,7 +425,7 @@ FMR_WARN_INLINE_ON
               }
           }
   #else
-            Tile<Bar1, tile.get_elem_p ()>::get_halo_node(h, &part_elem_dims[0]);
+            TileBar1::get_halo_node(h, &part_elem_dims[0]);
           }
   #endif
 #endif

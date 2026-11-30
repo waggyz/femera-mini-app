@@ -57,7 +57,7 @@ namespace fmr {// typdefs, constants, enums
     Bulk, String, Dim, Enum, Local, Global, Hash,
     Count, Perf,
     Geom, Phys, Solv, Cond, Post, Plot,//TODO Change to below
-//    Grid, Phys, Algo, Cond, Post, Plot,//FIXME align with data-vals-type.inc
+//    Grid, Phys, Calc, Cond, Post, Plot,//FIXME align with data-vals-type.inc
     end// The last item (end) is for indicating the number of enumerated values.
   };
   enum class Data_item : Enum_int { None=0, Error, Unknown,

@@ -30,9 +30,9 @@ constexpr bool bar5_connectivity_tables_match () {
 static_assert (bar5_connectivity_tables_match (), "Bar5 alternate tables");
 
 constexpr fmr::Local_int bar5_test_dims[3] = {2, 1, 0};
-static_assert (Tile<Bar5>::get_tile_part_elem_n (bar5_test_dims) == 9,
+static_assert (Tile<Bar5>::get_part_elem_n (bar5_test_dims) == 9,
   "Bar5 partition element count must be constexpr");
-static_assert (Tile<Bar5, 3>::get_tile_part_node_n (bar5_test_dims) == 24,
+static_assert (Tile<Bar5, 3>::get_part_node_n (bar5_test_dims) == 24,
   "Bar5 partition node count must be constexpr");
 constexpr bool bar5_connectivity_constexpr () {
   fmr::Local_int conn[4] = {0, 0, 0, 0};
@@ -59,25 +59,25 @@ TEST( GridTileBar5, TileMetadata ){
   EXPECT_TRUE( (std::is_empty<Tile<Bar5>>::value) );
   EXPECT_EQ( Tile<Bar5>::get_elem_d (), 1 );
   EXPECT_EQ( Tile<Bar5>::get_tile_d (), 2 );
-  EXPECT_EQ( Tile<Bar5>::get_tile_elem_n (), 5 );
+  EXPECT_EQ( Tile<Bar5>::get_elem_n (), 5 );
   EXPECT_EQ( Tile<Bar5>::get_tile_vert_n (), 4 );
   EXPECT_EQ( Tile<Bar5>::get_tile_edge_n (), 5 );
   EXPECT_EQ( Tile<Bar5>::tile_alts_n (), 2 );
 }
 
 TEST( GridTileBar5, BarElementNodeCounts ){
-  EXPECT_EQ( Tile<Bar5>::get_tile_elem_node_n (), 2 );
-  EXPECT_EQ( (Tile<Bar5, 2>::get_tile_elem_node_n ()), 3 );
-  EXPECT_EQ( (Tile<Bar5, 3>::get_tile_elem_node_n ()), 4 );
-  EXPECT_EQ( Tile<Bar1>::get_tile_elem_node_n (), 2 );
-  EXPECT_EQ( (Tile<Bar1, 3>::get_tile_elem_node_n ()), 4 );
+  EXPECT_EQ( Tile<Bar5>::get_elem_node_n (), 2 );
+  EXPECT_EQ( (Tile<Bar5, 2>::get_elem_node_n ()), 3 );
+  EXPECT_EQ( (Tile<Bar5, 3>::get_elem_node_n ()), 4 );
+  EXPECT_EQ( Tile<Bar1>::get_elem_node_n (), 2 );
+  EXPECT_EQ( (Tile<Bar1, 3>::get_elem_node_n ()), 4 );
 }
 
 TEST( GridTileBar5, Bar1PartitionCountRegression ){
   const fmr::Local_int dims[3] = {2, 3, 4};
   const fmr::Local_int empty[3] = {0, 3, 4};
-  EXPECT_EQ( Tile<Bar1>::get_tile_part_elem_n (dims), 2 );
-  EXPECT_EQ( Tile<Bar1>::get_tile_part_elem_n (empty), 0 );
+  EXPECT_EQ( Tile<Bar1>::get_part_elem_n (dims), 2 );
+  EXPECT_EQ( Tile<Bar1>::get_part_elem_n (empty), 0 );
 }
 
 TEST( GridTileBar5, UniquePartitionElementCounts ){
@@ -87,12 +87,12 @@ TEST( GridTileBar5, UniquePartitionElementCounts ){
   const fmr::Local_int rectangle[3] = {2, 3, 0};
   const fmr::Local_int empty_x[3] = {0, 2, 0};
   const fmr::Local_int empty_y[3] = {2, 0, 0};
-  EXPECT_EQ( Tile<Bar5>::get_tile_part_elem_n (one), 5 );
-  EXPECT_EQ( Tile<Bar5>::get_tile_part_elem_n (wide), 9 );
-  EXPECT_EQ( Tile<Bar5>::get_tile_part_elem_n (tall), 9 );
-  EXPECT_EQ( Tile<Bar5>::get_tile_part_elem_n (rectangle), 23 );
-  EXPECT_EQ( Tile<Bar5>::get_tile_part_elem_n (empty_x), 0 );
-  EXPECT_EQ( Tile<Bar5>::get_tile_part_elem_n (empty_y), 0 );
+  EXPECT_EQ( Tile<Bar5>::get_part_elem_n (one), 5 );
+  EXPECT_EQ( Tile<Bar5>::get_part_elem_n (wide), 9 );
+  EXPECT_EQ( Tile<Bar5>::get_part_elem_n (tall), 9 );
+  EXPECT_EQ( Tile<Bar5>::get_part_elem_n (rectangle), 23 );
+  EXPECT_EQ( Tile<Bar5>::get_part_elem_n (empty_x), 0 );
+  EXPECT_EQ( Tile<Bar5>::get_part_elem_n (empty_y), 0 );
 }
 
 TEST( GridTileBar5, UniquePartitionNodeCounts ){
@@ -101,17 +101,17 @@ TEST( GridTileBar5, UniquePartitionNodeCounts ){
   const fmr::Local_int square[3] = {2, 2, 0};
   const fmr::Local_int empty_x[3] = {0, 2, 0};
   const fmr::Local_int empty_y[3] = {2, 0, 0};
-  EXPECT_EQ( Tile<Bar5>::get_tile_part_node_n (one), 4 );
-  EXPECT_EQ( (Tile<Bar5, 2>::get_tile_part_node_n (one)), 9 );
-  EXPECT_EQ( (Tile<Bar5, 3>::get_tile_part_node_n (one)), 14 );
-  EXPECT_EQ( Tile<Bar5>::get_tile_part_node_n (wide), 6 );
-  EXPECT_EQ( (Tile<Bar5, 2>::get_tile_part_node_n (wide)), 15 );
-  EXPECT_EQ( (Tile<Bar5, 3>::get_tile_part_node_n (wide)), 24 );
-  EXPECT_EQ( Tile<Bar5>::get_tile_part_node_n (square), 9 );
-  EXPECT_EQ( (Tile<Bar5, 2>::get_tile_part_node_n (square)), 25 );
-  EXPECT_EQ( (Tile<Bar5, 3>::get_tile_part_node_n (square)), 41 );
-  EXPECT_EQ( Tile<Bar5>::get_tile_part_node_n (empty_x), 0 );
-  EXPECT_EQ( Tile<Bar5>::get_tile_part_node_n (empty_y), 0 );
+  EXPECT_EQ( Tile<Bar5>::get_part_node_n (one), 4 );
+  EXPECT_EQ( (Tile<Bar5, 2>::get_part_node_n (one)), 9 );
+  EXPECT_EQ( (Tile<Bar5, 3>::get_part_node_n (one)), 14 );
+  EXPECT_EQ( Tile<Bar5>::get_part_node_n (wide), 6 );
+  EXPECT_EQ( (Tile<Bar5, 2>::get_part_node_n (wide)), 15 );
+  EXPECT_EQ( (Tile<Bar5, 3>::get_part_node_n (wide)), 24 );
+  EXPECT_EQ( Tile<Bar5>::get_part_node_n (square), 9 );
+  EXPECT_EQ( (Tile<Bar5, 2>::get_part_node_n (square)), 25 );
+  EXPECT_EQ( (Tile<Bar5, 3>::get_part_node_n (square)), 41 );
+  EXPECT_EQ( Tile<Bar5>::get_part_node_n (empty_x), 0 );
+  EXPECT_EQ( Tile<Bar5>::get_part_node_n (empty_y), 0 );
 }
 
 TEST( GridTileBar5, CanonicalUniqueEdges ){
@@ -306,17 +306,17 @@ TEST( GridTileBar5, NodeCoordinatesAndLayouts ){
   const fmr::Local_int dims[3] = {2, 1, 0};
   const double size[3] = {2,3,7}, origin[3] = {10,20,30};
   double coor[3] = {}, aos[6] = {}, soa[6] = {};
-  ASSERT_TRUE( (Tile<Bar5, 2>::get_tile_part_node_coor (coor, 8, dims, size, origin, {1,0,0})) );
+  ASSERT_TRUE( (Tile<Bar5, 2>::get_part_node_coor (coor, 8, dims, size, origin, {1,0,0})) );
   EXPECT_DOUBLE_EQ( coor[0], 13 ); EXPECT_DOUBLE_EQ( coor[1], 21.5 );
   EXPECT_DOUBLE_EQ( coor[2], 30 );
-  ASSERT_TRUE( (Tile<Bar5>::get_tile_elem_vert_coor (aos, 8, dims, size, origin, {1,0,0})) );
-  ASSERT_TRUE( (Tile<Bar5>::get_tile_elem_coor_vert (soa, 8, dims, size, origin, {1,0,0})) );
+  ASSERT_TRUE( (Tile<Bar5>::get_elem_vert_coor (aos, 8, dims, size, origin, {1,0,0})) );
+  ASSERT_TRUE( (Tile<Bar5>::get_elem_coor_vert (soa, 8, dims, size, origin, {1,0,0})) );
   const double expected[6] = {14,20,30, 12,23,30};
   for (unsigned i = 0; i < 6; ++i) EXPECT_DOUBLE_EQ( aos[i], expected[i] );
   for (unsigned v = 0; v < 2; ++v)
     for (unsigned d = 0; d < 3; ++d)
       EXPECT_DOUBLE_EQ( soa[2*d+v], aos[3*v+d] );
-  EXPECT_FALSE( (Tile<Bar5, 2>::get_tile_part_node_coor (coor, 15, dims, size, origin)) );
+  EXPECT_FALSE( (Tile<Bar5, 2>::get_part_node_coor (coor, 15, dims, size, origin)) );
 }
 
 template <fmr::Dim_int P>
@@ -329,15 +329,15 @@ void check_bar5_node_geometry () {
       fmr::Local_int nodes[P+1] = {};
       double aos[6] = {}, soa[6] = {};
       ASSERT_TRUE( (Tile<Bar5,P>::get_tile_node_conn (nodes, edge, dims, pattern)) );
-      ASSERT_TRUE( Tile<Bar5>::get_tile_elem_vert_coor (aos, edge, dims, size, origin, pattern) );
-      ASSERT_TRUE( Tile<Bar5>::get_tile_elem_coor_vert (soa, edge, dims, size, origin, pattern) );
+      ASSERT_TRUE( Tile<Bar5>::get_elem_vert_coor (aos, edge, dims, size, origin, pattern) );
+      ASSERT_TRUE( Tile<Bar5>::get_elem_coor_vert (soa, edge, dims, size, origin, pattern) );
       for (unsigned v = 0; v < 2; ++v)
         for (unsigned d = 0; d < 3; ++d)
           EXPECT_DOUBLE_EQ( aos[3*v+d], soa[2*d+v] );
       for (fmr::Local_int j = 0; j <= P; ++j) {
         double point[3] = {};
         const fmr::Local_int local = j == 0 ? 0 : (j == P ? 1 : j + 1);
-        ASSERT_TRUE( (Tile<Bar5,P>::get_tile_part_node_coor
+        ASSERT_TRUE( (Tile<Bar5,P>::get_part_node_coor
           (point, nodes[local], dims, size, origin, pattern)) );
         for (unsigned d = 0; d < 3; ++d) {
           const double expected = aos[d] + (aos[3+d] - aos[d]) * double(j) / double(P);
@@ -365,16 +365,16 @@ TEST( GridTileBar5, QuadraticRectangularFDNumberingAndCoverage ){
         const TilePattern pattern = {variant,offset,1};
         bool seen[35] = {};
         ASSERT_LE( node_n, 35 );
-        EXPECT_EQ( (Tile<Bar5, 2>::get_tile_part_node_n (dims)), node_n );
+        EXPECT_EQ( (Tile<Bar5, 2>::get_part_node_n (dims)), node_n );
         for (fmr::Local_int i = 0; i < node_n; ++i) {
           double coor[3] = {};
-          ASSERT_TRUE( (Tile<Bar5, 2>::get_tile_part_node_coor
+          ASSERT_TRUE( (Tile<Bar5, 2>::get_part_node_coor
             (coor, i, dims, size, origin, pattern)) );
           EXPECT_DOUBLE_EQ( coor[0], 10 + double(i % width) );
           EXPECT_DOUBLE_EQ( coor[1], 20 + 2 * double(i / width) );
           EXPECT_DOUBLE_EQ( coor[2], 30 );
         }
-        const auto edge_n = Tile<Bar5>::get_tile_part_elem_n (dims);
+        const auto edge_n = Tile<Bar5>::get_part_elem_n (dims);
         for (fmr::Local_int edge = 0; edge < edge_n; ++edge) {
           fmr::Local_int nodes[3] = {}, vertices[2] = {};
           ASSERT_TRUE( (Tile<Bar5, 2>::get_tile_node_conn (nodes, edge, dims, pattern)) );
@@ -403,9 +403,9 @@ TEST( GridTileBar5, InvalidCoordinatesDoNotWrite ){
   const double size[3] = {2,3,0};
   double coor[6] = {99,99,99,99,99,99};
   EXPECT_FALSE( Tile<Bar5>::get_tile_vert_coor (coor, 0, empty, size) );
-  EXPECT_FALSE( Tile<Bar5>::get_tile_elem_vert_coor (coor, 9, dims, size) );
-  EXPECT_FALSE( (Tile<Bar5>::get_tile_elem_coor_vert (coor, 0, dims, size, nullptr, {4,0,0})) );
-  EXPECT_FALSE( (Tile<Bar5>::get_tile_part_node_coor (coor, 0, dims, size, nullptr, {4,0,0})) );
+  EXPECT_FALSE( Tile<Bar5>::get_elem_vert_coor (coor, 9, dims, size) );
+  EXPECT_FALSE( (Tile<Bar5>::get_elem_coor_vert (coor, 0, dims, size, nullptr, {4,0,0})) );
+  EXPECT_FALSE( (Tile<Bar5>::get_part_node_coor (coor, 0, dims, size, nullptr, {4,0,0})) );
   for (double value : coor) EXPECT_DOUBLE_EQ( value, 99 );
 }
 TEST( GridTileBar5, P1P2MeshCompatibleWithFD ){
@@ -416,11 +416,11 @@ TEST( GridTileBar5, P1P2MeshCompatibleWithFD ){
   const fmr::Local_int FD7x7_node_n = 7*7; // NOT same as 2x2 element P3 Bar5 mesh
   const fmr::Local_int d2x2[3] = {2,2,0};
   //
-  EXPECT_EQ( (Tile<Bar5, 1>::get_tile_part_node_n (d2x2)), FD3x3_node_n );
-  EXPECT_EQ( (Tile<Bar5, 2>::get_tile_part_node_n (d2x2)), FD5x5_node_n );
-  EXPECT_LT( (Tile<Bar5, 3>::get_tile_part_node_n (d2x2)), FD7x7_node_n );
+  EXPECT_EQ( (Tile<Bar5, 1>::get_part_node_n (d2x2)), FD3x3_node_n );
+  EXPECT_EQ( (Tile<Bar5, 2>::get_part_node_n (d2x2)), FD5x5_node_n );
+  EXPECT_LT( (Tile<Bar5, 3>::get_part_node_n (d2x2)), FD7x7_node_n );
   // P3 missing 2 nodes / tile
-  EXPECT_EQ( (Tile<Bar5, 3>::get_tile_part_node_n (d2x2)), FD7x7_node_n -2*4);
+  EXPECT_EQ( (Tile<Bar5, 3>::get_part_node_n (d2x2)), FD7x7_node_n -2*4);
   //
   double node_coor_FD3x3[FD3x3_node_n * 3]
   = {
@@ -447,7 +447,7 @@ TEST( GridTileBar5, P1P2MeshCompatibleWithFD ){
       for (fmr::Local_int offy = 0; offy < 2; ++offy) {
         TilePattern pattern = {patvar,offx,offy};
         for (fmr::Local_int i = 0; i < FD3x3_node_n; ++i) {
-          ASSERT_TRUE( (Tile<Bar5, 1>::get_tile_part_node_coor(tile_node_coor, i, d2x2, tile_size, origin, pattern)) );
+          ASSERT_TRUE( (Tile<Bar5, 1>::get_part_node_coor(tile_node_coor, i, d2x2, tile_size, origin, pattern)) );
           for (fmr::Local_int j = 0; j < 3; ++j) {
             EXPECT_DOUBLE_EQ( tile_node_coor[j], node_coor_FD3x3[3*i + j] );
           }
@@ -460,7 +460,7 @@ TEST( GridTileBar5, P1P2MeshCompatibleWithFD ){
       for (fmr::Local_int offy = 0; offy < 2; ++offy) {
         TilePattern pattern = {patvar,offx,offy};
         for (fmr::Local_int i = 0; i < FD5x5_node_n; ++i) {
-          ASSERT_TRUE( (Tile<Bar5, 2>::get_tile_part_node_coor(tile_node_coor, i, d2x2, tile_size, origin, pattern)) );
+          ASSERT_TRUE( (Tile<Bar5, 2>::get_part_node_coor(tile_node_coor, i, d2x2, tile_size, origin, pattern)) );
           for (fmr::Local_int j = 0; j < 3; ++j) {
             EXPECT_DOUBLE_EQ( tile_node_coor[j], node_coor_FD5x5[3*i + j] );
           }
@@ -488,9 +488,9 @@ TEST( GridTileBar5, ElemNodeAndVertexCoordinateConsistency ) {
   double node_coor_p2[3];
   double node_coor_p3[3];
   const fmr::Local_int part_bars_n
-    = Tile<Bar5, 1>::get_tile_part_elem_n( tile2x2 );
-  EXPECT_EQ( (Tile<Bar5, 2>::get_tile_part_elem_n( tile2x2 )), part_bars_n);
-  EXPECT_EQ( (Tile<Bar5, 3>::get_tile_part_elem_n( tile2x2 )), part_bars_n);
+    = Tile<Bar5, 1>::get_part_elem_n( tile2x2 );
+  EXPECT_EQ( (Tile<Bar5, 2>::get_part_elem_n( tile2x2 )), part_bars_n);
+  EXPECT_EQ( (Tile<Bar5, 3>::get_part_elem_n( tile2x2 )), part_bars_n);
   for (fmr::Local_int patvar = 0; patvar < 4; ++patvar) {
     for (fmr::Local_int offx = 0; offx < 2; ++offx) {
       for (fmr::Local_int offy = 0; offy < 2; ++offy) {
@@ -520,11 +520,11 @@ TEST( GridTileBar5, ElemNodeAndVertexCoordinateConsistency ) {
               elem_vert_conn_p2[vert_i], tile2x2, tile_size, origin)) );
             ASSERT_TRUE( (Tile<Bar5, 3>::get_tile_vert_coor(vert_coor_p3, \
               elem_vert_conn_p3[vert_i], tile2x2, tile_size, origin)) );
-            ASSERT_TRUE( (Tile<Bar5, 1>::get_tile_part_node_coor(node_coor_p1, \
+            ASSERT_TRUE( (Tile<Bar5, 1>::get_part_node_coor(node_coor_p1, \
               elem_node_conn_p1[vert_i], tile2x2, tile_size, origin, pattern)) );
-            ASSERT_TRUE( (Tile<Bar5, 2>::get_tile_part_node_coor(node_coor_p2, \
+            ASSERT_TRUE( (Tile<Bar5, 2>::get_part_node_coor(node_coor_p2, \
               elem_node_conn_p2[vert_i], tile2x2, tile_size, origin, pattern)) );
-            ASSERT_TRUE( (Tile<Bar5, 3>::get_tile_part_node_coor(node_coor_p3, \
+            ASSERT_TRUE( (Tile<Bar5, 3>::get_part_node_coor(node_coor_p3, \
               elem_node_conn_p3[vert_i], tile2x2, tile_size, origin, pattern)) );
             for (fmr::Local_int j = 0; j < 3; ++j) {
               EXPECT_DOUBLE_EQ( vert_coor_p1[j], vert_coor_p2[j] );

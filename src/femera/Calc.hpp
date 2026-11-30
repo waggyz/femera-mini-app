@@ -1,11 +1,11 @@
-#ifndef FEMERA_HAS_ALGO_HPP
-#define FEMERA_HAS_ALGO_HPP
+#ifndef FEMERA_HAS_CALC_HPP
+#define FEMERA_HAS_CALC_HPP
 
 #include "Work.hpp"
 
 namespace femera {
   template <typename T>
-  class Algo : public Work {// abstract class for algorithms (Algo)
+  class Calc : public Work {// abstract class for algorithms (Calc)
   private:
     using This_spt = FMR_SMART_PTR<T>;
   protected:
@@ -28,21 +28,21 @@ namespace femera {
     T*       get_task (Task_type, fmr::Local_int ix=0) noexcept;
   private:
     static constexpr
-    T* this_cast (Algo*)                               noexcept;
+    T* this_cast (Calc*)                               noexcept;
     static constexpr
     T* this_cast (Work*)                               noexcept;
   protected:// make it clear this class needs to be inherited
-    Algo (Work::Core_ptrs_t)                           noexcept;
-    Algo ()            =default;
-    Algo (const Algo&) =default;
-    Algo (Algo&&)      =default;// shallow (pointer) copyable
-    Algo& operator =
-      (const Algo&)    =default;
-    ~Algo ()           =default;
+    Calc (Work::Core_ptrs_t)                           noexcept;
+    Calc ()            =default;
+    Calc (const Calc&) =default;
+    Calc (Calc&&)      =default;// shallow (pointer) copyable
+    Calc& operator =
+      (const Calc&)    =default;
+    ~Calc ()           =default;
   };
 }//end femera:: namespace
 
-#include "Algo.ipp"
+#include "Calc.ipp"
 
-//end FEMERA_HAS_ALGO_HPP
+//end FEMERA_HAS_CALC_HPP
 #endif

@@ -8,7 +8,7 @@ namespace femera {
   /what-happens-if-you-static-cast-invalid-value-to-enum-class
   */
   enum class Base_type : fmr::Enum_int {             // Abstract CRTP base classes
-    None=0, Work, Proc, Data, Test, Phys, Grid, Algo,// derived from Work
+    None=0, Work, Proc, Data, Test, Phys, Grid, Calc,// derived from Work
     // Load, Cond, Sync, Part?, Post?, View?
     Task // Must be last, Task_type numbers start after this.
   };
@@ -45,7 +45,7 @@ namespace femera {
     Cell, FEms, FDms, FVms, // BEms,// Grid types //TODO BEms same as FEms?
     // Fourier methods use FD grids. Boundary element methods may use FE grids?
     SGms,
-    Slvr, PCGs, NCGs,            // Algo types
+    Slvr, PCGs, NCGs,            // Calc types
 #if 0
     Geom, // Move to base/core type?
     Mesh, Grid, Gcad,// Gfem, Gfdm, Gfvm,// Geom types

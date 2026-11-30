@@ -25,7 +25,7 @@ TEST( GridTileIpn1, IsStateless ){
 
 TEST( TileElemIpn1, ElementOrderNodeCounts ){
   EXPECT_EQ( Tile<Ipn1>::get_tile_vert_n (), 2 );
-  EXPECT_EQ( Tile<Ipn1>::get_tile_elem_node_n (), 2 );
+  EXPECT_EQ( Tile<Ipn1>::get_elem_node_n (), 2 );
 
   constexpr Tile<Ipn1> linear;
   constexpr Tile<Ipn1, 2> quadratic;
@@ -35,22 +35,22 @@ TEST( TileElemIpn1, ElementOrderNodeCounts ){
   EXPECT_EQ( quadratic.get_tile_vert_n (), 2 );
   EXPECT_EQ( cubic.get_tile_vert_n (), 2 );
 
-  EXPECT_EQ( linear.get_tile_elem_node_n (), 2 );
-  EXPECT_EQ( quadratic.get_tile_elem_node_n (), 3 );
-  EXPECT_EQ( cubic.get_tile_elem_node_n (), 4 );
+  EXPECT_EQ( linear.get_elem_node_n (), 2 );
+  EXPECT_EQ( quadratic.get_elem_node_n (), 3 );
+  EXPECT_EQ( cubic.get_elem_node_n (), 4 );
 }
 TEST( GridTileIpn1, TileMetadata ){
   constexpr Ipn1 ipn1;
-  EXPECT_EQ( static_cast<fmr::Local_int>(ipn1.get_tile_elem_n ()), 1u );
-  EXPECT_EQ( static_cast<fmr::Local_int>(ipn1.get_tile_elem_node_n ()), 2u );
+  EXPECT_EQ( static_cast<fmr::Local_int>(ipn1.get_elem_n ()), 1u );
+  EXPECT_EQ( static_cast<fmr::Local_int>(ipn1.get_elem_node_n ()), 2u );
 #if 0
-  EXPECT_EQ( static_cast<fmr::Local_int>(ipn1.get_tile_elem_node_n ()),
+  EXPECT_EQ( static_cast<fmr::Local_int>(ipn1.get_elem_node_n ()),
     static_cast<fmr::Local_int>(ipn1.get_vert_n ()) );// P1 only
   EXPECT_EQ( static_cast<fmr::Local_int>(ipn1.get_tile_vert_n ()),
     static_cast<fmr::Local_int>(ipn1.get_vert_n ()) );
 #endif
   EXPECT_EQ( static_cast<fmr::Local_int>(ipn1.get_tile_vert_n ()), 2u );
-  EXPECT_EQ( ipn1.get_tile_elem_n (), 1u );
+  EXPECT_EQ( ipn1.get_elem_n (), 1u );
   constexpr fmr::Local_int tile0 = 0;
   constexpr fmr::Local_int tile1 = 1;
   EXPECT_EQ( tile0, 0u );
@@ -58,8 +58,8 @@ TEST( GridTileIpn1, TileMetadata ){
 }
 TEST( GridTileIpn1, TileMetadataWithoutInstance ){
   EXPECT_EQ( Tile<Ipn1>::get_tile_vert_n (), 2 );
-  EXPECT_EQ( Tile<Ipn1>::get_tile_elem_node_n (), 2 );
-  EXPECT_EQ( Tile<Ipn1>::get_tile_elem_n (), 1 );
+  EXPECT_EQ( Tile<Ipn1>::get_elem_node_n (), 2 );
+  EXPECT_EQ( Tile<Ipn1>::get_elem_n (), 1 );
 }
 
 struct TileDispatchTestShape {
@@ -81,19 +81,19 @@ static_assert (tile_dispatch_constexpr_test (), "Tile dispatch must be constexpr
 // Tiling tests ===============================================================
 
 TEST( GridTileIpn1, TilePartElemCount ){
-  //get_tile_part_elem_n
+  //get_part_elem_n
   constexpr Ipn1 ipn1; // only [0] is used for Ipn1.
   const fmr::Local_int part_elem_dims_a[3] = {2, 0, 0};
   const fmr::Local_int part_elem_dims_b[3] = {2, 3, 4};
   const fmr::Local_int part_elem_dims_c[3] = {0, 0, 0};
   const fmr::Local_int part_elem_dims_d[3] = {0, 3, 4};
   //NOTE only [0] is used for 1D elements like Ipn1
-  EXPECT_EQ( ipn1.get_tile_part_elem_n (part_elem_dims_a), 2);
-  EXPECT_EQ( ipn1.get_tile_part_elem_n (part_elem_dims_b), 2);
-  EXPECT_EQ( ipn1.get_tile_part_elem_n (part_elem_dims_c), 0);
-  EXPECT_EQ( ipn1.get_tile_part_elem_n (part_elem_dims_d), 0);
+  EXPECT_EQ( ipn1.get_part_elem_n (part_elem_dims_a), 2);
+  EXPECT_EQ( ipn1.get_part_elem_n (part_elem_dims_b), 2);
+  EXPECT_EQ( ipn1.get_part_elem_n (part_elem_dims_c), 0);
+  EXPECT_EQ( ipn1.get_part_elem_n (part_elem_dims_d), 0);
 
-  EXPECT_EQ( Tile<Ipn1>::get_tile_part_elem_n (part_elem_dims_a), 2);
+  EXPECT_EQ( Tile<Ipn1>::get_part_elem_n (part_elem_dims_a), 2);
 }
 
 TEST( GridTileIpn1, TileVertexConnectivity ){
@@ -236,35 +236,35 @@ TEST( GridTileIpn1, TileNodeCountAndCoordinates ){
   const fmr::Local_int part_elem_dims[3] = {3,0,0};
   fmr::Geom_float coor[3];
   //
-  EXPECT_EQ( ipn1_p1.get_tile_part_node_n(part_elem_dims), 4 );
-  EXPECT_EQ( ipn1_p2.get_tile_part_node_n(part_elem_dims), 7 );
-  EXPECT_EQ( ipn1_p3.get_tile_part_node_n(part_elem_dims), 10 );
+  EXPECT_EQ( ipn1_p1.get_part_node_n(part_elem_dims), 4 );
+  EXPECT_EQ( ipn1_p2.get_part_node_n(part_elem_dims), 7 );
+  EXPECT_EQ( ipn1_p3.get_part_node_n(part_elem_dims), 10 );
   //
-  EXPECT_TRUE( ipn1_p1.get_tile_part_node_coor(coor, 0, part_elem_dims, elem_size) );
+  EXPECT_TRUE( ipn1_p1.get_part_node_coor(coor, 0, part_elem_dims, elem_size) );
   EXPECT_DOUBLE_EQ( coor[0], 0.0 );// default origin
   EXPECT_DOUBLE_EQ( coor[1], 0.0 );
   EXPECT_DOUBLE_EQ( coor[2], 0.0 );
 
-  EXPECT_TRUE( ipn1_p1.get_tile_part_node_coor(coor, 2, part_elem_dims, elem_size, part_orig) );
+  EXPECT_TRUE( ipn1_p1.get_part_node_coor(coor, 2, part_elem_dims, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( coor[0], 2.0 );
   EXPECT_DOUBLE_EQ( coor[1], 3.0 );
   EXPECT_DOUBLE_EQ( coor[2], 4.0 );
-  EXPECT_TRUE( ipn1_p1.get_tile_part_node_coor(coor, 3, part_elem_dims, elem_size, part_orig) );
-  EXPECT_FALSE( ipn1_p1.get_tile_part_node_coor(coor, 4, part_elem_dims, elem_size, part_orig) );
+  EXPECT_TRUE( ipn1_p1.get_part_node_coor(coor, 3, part_elem_dims, elem_size, part_orig) );
+  EXPECT_FALSE( ipn1_p1.get_part_node_coor(coor, 4, part_elem_dims, elem_size, part_orig) );
 
-  EXPECT_TRUE( ipn1_p2.get_tile_part_node_coor(coor, 2, part_elem_dims, elem_size, part_orig) );
+  EXPECT_TRUE( ipn1_p2.get_part_node_coor(coor, 2, part_elem_dims, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( coor[0], 1.0 );
   EXPECT_DOUBLE_EQ( coor[1], 2.0 );
   EXPECT_DOUBLE_EQ( coor[2], 3.0 );
-  EXPECT_TRUE( ipn1_p2.get_tile_part_node_coor(coor, 3, part_elem_dims, elem_size, part_orig) );
-  EXPECT_FALSE( ipn1_p2.get_tile_part_node_coor(coor, 7, part_elem_dims, elem_size, part_orig) );
+  EXPECT_TRUE( ipn1_p2.get_part_node_coor(coor, 3, part_elem_dims, elem_size, part_orig) );
+  EXPECT_FALSE( ipn1_p2.get_part_node_coor(coor, 7, part_elem_dims, elem_size, part_orig) );
 
-  EXPECT_TRUE( ipn1_p3.get_tile_part_node_coor(coor, 2, part_elem_dims, elem_size, part_orig) );
+  EXPECT_TRUE( ipn1_p3.get_part_node_coor(coor, 2, part_elem_dims, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( coor[0], 2.0/3.0 );
   EXPECT_DOUBLE_EQ( coor[1], 1.0 + 2.0/3.0 );
   EXPECT_DOUBLE_EQ( coor[2], 2.0 + 2.0/3.0 );
-  EXPECT_TRUE( ipn1_p3.get_tile_part_node_coor(coor, 9, part_elem_dims, elem_size, part_orig) );
-  EXPECT_FALSE( ipn1_p3.get_tile_part_node_coor(coor, 10, part_elem_dims, elem_size, part_orig) );
+  EXPECT_TRUE( ipn1_p3.get_part_node_coor(coor, 9, part_elem_dims, elem_size, part_orig) );
+  EXPECT_FALSE( ipn1_p3.get_part_node_coor(coor, 10, part_elem_dims, elem_size, part_orig) );
 }
 
 TEST( GridTileIpn1, TileElementVertexCoordinatesAOS ){
@@ -272,23 +272,23 @@ TEST( GridTileIpn1, TileElementVertexCoordinatesAOS ){
   const fmr::Geom_float part_orig[3] = {0.0, 0.0, 0.0};
   const fmr::Geom_float elem_size[3] = {1.0, 1.0, 1.0};
   const fmr::Local_int elem_n = 2;
-  fmr::Geom_float vert_coor[ipn1.get_tile_elem_n () * 2 * 3];
+  fmr::Geom_float vert_coor[ipn1.get_elem_n () * 2 * 3];
   // 2 vertices per element, 3 coordinates each
-  EXPECT_TRUE( ipn1.get_tile_elem_vert_coor(vert_coor, 0, elem_n, elem_size, part_orig) );
+  EXPECT_TRUE( ipn1.get_elem_vert_coor(vert_coor, 0, elem_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( vert_coor[0], 0.0 );
   EXPECT_DOUBLE_EQ( vert_coor[1], 0.0 );
   EXPECT_DOUBLE_EQ( vert_coor[2], 0.0 );
   EXPECT_DOUBLE_EQ( vert_coor[3], 1.0 );
   EXPECT_DOUBLE_EQ( vert_coor[4], 1.0 );
   EXPECT_DOUBLE_EQ( vert_coor[5], 1.0 );
-  EXPECT_TRUE( ipn1.get_tile_elem_vert_coor(vert_coor, 1, elem_n, elem_size, part_orig) );
+  EXPECT_TRUE( ipn1.get_elem_vert_coor(vert_coor, 1, elem_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( vert_coor[0], 1.0 );
   EXPECT_DOUBLE_EQ( vert_coor[1], 1.0 );
   EXPECT_DOUBLE_EQ( vert_coor[2], 1.0 );
   EXPECT_DOUBLE_EQ( vert_coor[3], 2.0 );
   EXPECT_DOUBLE_EQ( vert_coor[4], 2.0 );
   EXPECT_DOUBLE_EQ( vert_coor[5], 2.0 );
-  EXPECT_FALSE( ipn1.get_tile_elem_vert_coor(vert_coor, 2, elem_n, elem_size, part_orig) );
+  EXPECT_FALSE( ipn1.get_elem_vert_coor(vert_coor, 2, elem_n, elem_size, part_orig) );
 }
 
 TEST( GridTileIpn1, TileElementVertexCoordinatesSOA ){
@@ -296,23 +296,23 @@ TEST( GridTileIpn1, TileElementVertexCoordinatesSOA ){
   const fmr::Geom_float part_orig[3] = {0.0, 0.0, 0.0};
   const fmr::Geom_float elem_size[3] = {1.0, 1.0, 1.0};
   const fmr::Local_int elem_n = 2;
-  fmr::Geom_float vert_coor[ipn1.get_tile_elem_n () * 2 * 3];
+  fmr::Geom_float vert_coor[ipn1.get_elem_n () * 2 * 3];
   // 2 vertices per element, 3 coordinates each
-  EXPECT_TRUE( ipn1.get_tile_elem_coor_vert(vert_coor, 0, elem_n, elem_size, part_orig) );
+  EXPECT_TRUE( ipn1.get_elem_coor_vert(vert_coor, 0, elem_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( vert_coor[0], 0.0 );
   EXPECT_DOUBLE_EQ( vert_coor[1], 1.0 );
   EXPECT_DOUBLE_EQ( vert_coor[2], 0.0 );
   EXPECT_DOUBLE_EQ( vert_coor[3], 1.0 );
   EXPECT_DOUBLE_EQ( vert_coor[4], 0.0 );
   EXPECT_DOUBLE_EQ( vert_coor[5], 1.0 );
-  EXPECT_TRUE( ipn1.get_tile_elem_coor_vert(vert_coor, 1, elem_n, elem_size, part_orig) );
+  EXPECT_TRUE( ipn1.get_elem_coor_vert(vert_coor, 1, elem_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( vert_coor[0], 1.0 );
   EXPECT_DOUBLE_EQ( vert_coor[1], 2.0 );
   EXPECT_DOUBLE_EQ( vert_coor[2], 1.0 );
   EXPECT_DOUBLE_EQ( vert_coor[3], 2.0 );
   EXPECT_DOUBLE_EQ( vert_coor[4], 1.0 );
   EXPECT_DOUBLE_EQ( vert_coor[5], 2.0 );
-  EXPECT_FALSE( ipn1.get_tile_elem_coor_vert(vert_coor, 2, elem_n, elem_size, part_orig) );
+  EXPECT_FALSE( ipn1.get_elem_coor_vert(vert_coor, 2, elem_n, elem_size, part_orig) );
 }
 // Check halo nodes and elements for the Ipn1 tile
 TEST( GridTileIpn1, HaloNodesAndElements){
@@ -322,12 +322,12 @@ TEST( GridTileIpn1, HaloNodesAndElements){
   EXPECT_EQ( bars.get_halo_elem_n(part_elem_dims), 2 );
   EXPECT_EQ( bars.get_halo_sort_elem(0, part_elem_dims), 0 );
   EXPECT_EQ( bars.get_halo_sort_elem(1, part_elem_dims), \
-    bars.get_tile_part_elem_n(part_elem_dims) - 1 );
+    bars.get_part_elem_n(part_elem_dims) - 1 );
   EXPECT_EQ( bars.get_halo_sort_elem(2, part_elem_dims), 1 );
   EXPECT_EQ( bars.get_halo_sort_elem(3, part_elem_dims), 2 );
   EXPECT_EQ( bars.get_halo_node(0, part_elem_dims), 0 );
   EXPECT_EQ( bars.get_halo_node(1, part_elem_dims), \
-    bars.get_tile_part_node_n(part_elem_dims) - 1 );
+    bars.get_part_node_n(part_elem_dims) - 1 );
 }
 //
 } } } // end namespace femera::grid::tile

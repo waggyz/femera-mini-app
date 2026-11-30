@@ -15,4 +15,4 @@
     - *Where do boundary conditions (BCs) go?*
     - 1 `Geom`: `Mesh`, `Grid`, `CADs` instance
     - 1 `Phys`: `Mtrl` instance
-    - 1 `Algo`: solver, etc. instance
+    - 1 `Calc`: solver, etc. instance

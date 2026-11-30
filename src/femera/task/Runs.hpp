@@ -5,7 +5,7 @@
 
 //#include "../phys/Mtrl.hpp"
 //#include "../grid/Cell.hpp"
-//#include "../algo/Slvr.hpp"
+//#include "../calc/Slvr.hpp"
 
 namespace femera { namespace task {
   class Runs;// Derive a CRTP concrete class from Task.

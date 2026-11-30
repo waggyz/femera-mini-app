@@ -87,8 +87,8 @@ preferred dependency.
 copies, using caller-owned source and destination buffers:
 
 ```cpp
-get_tile_elem_conn(conn, part_node_conn, conn_n, elem_i);
-get_tile_elem_jacd(jval, this_jacd, jacd_size, elem_i, elem_intp_n, ip);
+get_elem_conn(conn, part_node_conn, conn_n, elem_i);
+get_elem_jacd(jval, this_jacd, jacd_size, elem_i, elem_intp_n, ip);
 ```
 
 Layouts:
@@ -126,14 +126,14 @@ It remains stateless and uses the same caller-owned arrays, but selectively
 forwards public metadata from `Tile<T, P, F>`:
 
 - `get_elem_p()` and `get_elem_d()`.
-- `get_tile_elem_node_n()`.
-- `get_tile_elem_jacs_dets_size()` when the descriptor's layout applies.
+- `get_elem_node_n()`.
+- `get_elem_jacs_dets_size()` when the descriptor's layout applies.
 
 A size-derived fetch API can omit redundant width arguments:
 
 ```cpp
-Free<Bar1, P>::get_tile_elem_conn(conn, master_conn, elem_i);
-Free<Bar1, P>::get_tile_elem_jacd(
+Free<Bar1, P>::get_elem_conn(conn, master_conn, elem_i);
+Free<Bar1, P>::get_elem_jacd(
   jval, master_jacd, elem_i, stored_intp_n, ip);
 ```
 

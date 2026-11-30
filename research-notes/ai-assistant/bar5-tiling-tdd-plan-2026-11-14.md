@@ -121,7 +121,7 @@ or a documented valid range because existing count APIs return a bare integer.
   the existing generic `tile_d` behavior for other shapes. Inventory
   other `Tile` specializations and callers before changing the generic path.
 - Add P1/P2/P3 tests distinguishing per-bar node count (`p + 1`) from the
-  number of unique nodes in a whole tile. Correct `get_tile_elem_node_n` for
+  number of unique nodes in a whole tile. Correct `get_elem_node_n` for
   Bar5 via shape-specific dispatch while retaining the existing generic
   behavior for other shapes; document the distinction.
 - Introduce a variant-aware interface and any required dimension/offset
@@ -177,7 +177,7 @@ or a documented valid range because existing count APIs return a bare integer.
 - For each bar, check that its node coordinates equal linear interpolation
   between its own oriented endpoints at fractions `j/p`. A variant-dependent
   diagonal interior position means that
-  `get_tile_part_node_coor` also needs the pattern and partition context.
+  `get_part_node_coor` also needs the pattern and partition context.
 - Add explicit dimension-aware vertex-coordinate overloads: `vert_n` alone
   cannot determine a 2D row stride. Implement `calc_tile_vert_coor` and
   `calc_tile_part_node_coor` against the agreed numbering. Retain the old

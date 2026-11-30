@@ -5,9 +5,9 @@
 
 //#include "../phys/Mtrl.hpp"
 //#include "../grid/Cell.hpp"
-//#include "../algo/Slvr.hpp"
+//#include "../calc/Slvr.hpp"
 
-//#include "../algo/BCs.hpp"// needed?
+//#include "../calc/BCs.hpp"// needed?
 //#include "../data/Post.hpp"// needed?
 
 #include "Runs.hpp"
@@ -17,7 +17,7 @@ namespace femera { namespace task {
   class Part final: public Task<Part> { friend class Task;
     // A Part represents a region of space which may be discretized into
     // a structured Grid (FDms, FVms, FEms) or unstructured Mesh (FEms)
-    // with a solver Algo (algorithm),
+    // with a solver Calc (algorithm),
     // and has associated material properties, boundary conditions,
     // and solver settings.
   private:
