@@ -139,12 +139,16 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
   }
 #endif
   // Initialize physics -------------------------------------------------------
+  static constexpr fmr::Local_int vect_dofs_n = part_d;// elasticity
+  static constexpr fmr::Local_int scal_dofs_n = 0;
   static constexpr fmr::Local_int mtrl_prop_n = 1;
+  //
   const std::valarray<fmr::Phys_float>
   mtrl_prop(fmr::Phys_float(mtrl_modx * bars_area), mtrl_prop_n);// N
   //
-  static constexpr fmr::Local_int node_dofs_n = part_d;// elasticity only
+  static constexpr fmr::Local_int node_dofs_n = scal_dofs_n + vect_dofs_n;
   const fmr::Local_int part_dofs_n = part_node_n * node_dofs_n;
+  //TODO size to max, subsequently only zero to current size if needed
   auto data_f = std::valarray<fmr::Phys_float>(part_dofs_n);// Zeroed in iter.
   auto data_u = std::valarray<fmr::Phys_float>(fmr::Phys_float(0.0), part_dofs_n);
   //TODO init part_u to constant strain (potential field strength).
@@ -180,9 +184,11 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
       }
       default: break;
     }
+FMR_WARN_INLINE_OFF
     part_disp_bc = fmr::BCList<fmr::Phys_float>(map_disp_bc);
     part_load_bc = fmr::BCList<fmr::Phys_float>(map_load_bc);
   }
+FMR_WARN_INLINE_ON
   // These are kept for correctness check after solve.
   auto part_f = &data_f[0];
   auto part_u = &data_u[0];
@@ -380,7 +386,7 @@ FMR_WARN_INLINE_ON
       femera::grid::test::set_bcs(&part_u[0], part_disp_bc);
       //
       data_byte_size = phsh.init(node_dofs_n, mtrl_prop_n,
-        &data_elem_dims[0], &phys_size[0], &mtrl_prop[0]);
+        &data_elem_dims[0], &phys_size[0], &mtrl_prop[0], test_i == 0);// include data resizing
       // Iterate ================================================================
       while ((this_iter < iter_max)
       && (iter_res2 > abs_tol2) && (iter_rel2 > rel_tol2)) {// Init is this_iter 0.
@@ -396,7 +402,7 @@ FMR_WARN_INLINE_ON
         //time_iter.add_busy_time_now();
         // sync part_f
         iter_res2 = (this_iter == 0)
-        ? slvr.init (&part_f[0], &data_Minv[0], part_load_bc, this_dofs_n)
+        ? slvr.init (&part_f[0], &data_Minv[0], part_load_bc, this_dofs_n, true)
         : slvr.iter (&part_f[0], &part_u[0], &data_Minv[0], this_dofs_n);
         init_res2 = (this_iter == 0) ? iter_res2 : init_res2;
         iter_rel2 = iter_res2 / init_res2;
@@ -477,12 +483,10 @@ FMR_WARN_INLINE_OFF
     send_perf_results ("busy", load_case, time_iter, this_busy, this_iter, 1);
     //send_perf_results ("iter", load_case, time_iter, this_busy + this_idle,
     //  this_iter, 1);
-FMR_WARN_INLINE_ON
   }
   //TODO move the (empty) PCGsProto constructor body to a .cpp when moved out of test namespace.
   //NOTE the PCGsProto slvr instance goes out of scope, calling inline defined
   //     destructor.
-FMR_WARN_INLINE_OFF
   }// end scope part_jacs_dets
 FMR_WARN_INLINE_ON
   {
@@ -538,7 +542,9 @@ FMR_WARN_INLINE_ON
   mini->data->send (fmr::log, ok==part_dofs_n?" ok ":" :( ", "chck", "disp",
     "%4u / %4u < %0.2e error", ok, part_dofs_n, numtol);
   return mini->exit ();
+FMR_WARN_INLINE_OFF
 }//end main ()
+FMR_WARN_INLINE_ON
 
 TEST(BarsPerf, TrivialTest) {
   EXPECT_TRUE(true);

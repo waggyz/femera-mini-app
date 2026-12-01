@@ -116,8 +116,10 @@ PCGsProto() : p(), r(), z(), zet2 (std::numeric_limits<F>::max()),
 //
 template<typename M=float> inline FMR_ALWAYS_INLINE
 F init (F* f, const M* Minv, const fmr::BCList<F>& load_bc,
-    const fmr::Local_int ndof) {
-  init_data (ndof);
+    const fmr::Local_int ndof, const bool do_size_data = true) {
+  if (do_size_data) {// allows first init to max size, subsequent calls can skip
+      init_data (ndof);
+  }
   return init_a (f, Minv, load_bc, ndof);
 }
 template<typename M> inline FMR_ALWAYS_INLINE
@@ -125,7 +127,7 @@ F iter (F* f, F* u, const M* Minv, const fmr::Local_int ndof) {
   return iter_a (f, u, Minv, ndof);
 }
 std::size_t part_exit () {
-  const std::size_t bytes = sizeof(F) * (p.size()  + r.size() + z.size());
+  const std::size_t bytes = sizeof(F) * (p.size() + r.size() + z.size());
   p.resize(0);// Resize to zero should free memory.
   r.resize(0);
   z.resize(0);
@@ -344,7 +346,7 @@ private:// ====================================================================
     // Typically run after init and before resp ().
     return true;//TODO implement actual checks
   }
-  std::size_t init_mesh_data() {// returns the total byte size of the initialized mesh data
+  std::size_t init_mesh_data(const bool do_size_data=true) {// returns the total byte size of the initialized mesh data
     // Resizes internal array (if needed) and fills with zeros or ones.
     // gsize is grid size.  const fmr::Local_int node_dofs_n = node_ndof;// elasticity only
   const fmr::Local_int part_node_n = get_part_node_n();
@@ -390,38 +392,40 @@ private:// ====================================================================
   size += 4* sizeof(fmr::Local_int);// grid_size
   byte += 3* sizeof(F);// phys_size
   size += 4* sizeof(F);// phys_size
-  //
-  if (part_node_conn.size() != part_elem_n * elem_node_n) {
-    part_node_conn.resize(part_elem_n * elem_node_n);}
+  if (do_size_data) {
+    if (part_node_conn.size() != part_elem_n * elem_node_n) {
+      part_node_conn.resize(part_elem_n * elem_node_n);
+    }
+    if (part_node_coor.size() != part_node_n * part_d) {
+      part_node_coor.resize(part_node_n * part_d);
+    }
+    if (part_jacs_dets.size() != part_elem_n * elem_jacs_dets_size) {
+      part_jacs_dets.resize(part_elem_n * elem_jacs_dets_size);
+    }
+    if (elem_intp_wgts.size() != elem_intp_n) {
+      elem_intp_wgts.resize(elem_intp_n);
+    }
+    if (elem_intp_coor.size() != elem_intp_n * elem_d) {
+      elem_intp_coor.resize(elem_intp_n * elem_d);
+    }
+    if (elem_grad.size() != elem_intp_n * elem_node_n * elem_d) {
+      elem_grad.resize(elem_intp_n * elem_node_n * elem_d);
+    }
+  }
   byte += part_node_conn.size() * sizeof (fmr::Local_int);
   size += sizeof(part_node_conn);
-  if (part_node_coor.size() != part_node_n * part_d) {
-    part_node_coor.resize(part_node_n * part_d);
-  }
   //byte += part_node_coor.size() * sizeof (F);//NOTE not counted (temporary)
   //size += sizeof(part_node_coor);// not counted (temporary)
-  if (part_jacs_dets.size() != part_elem_n * elem_jacs_dets_size) {
-    part_jacs_dets.resize(part_elem_n * elem_jacs_dets_size);
-  }
   byte += part_jacs_dets.size() * sizeof (F);
   size += sizeof(part_jacs_dets);
   //
   // Sizing handled in init_phys.
   byte += part_mtrl_prop.size() * sizeof (F);
   size += sizeof(part_mtrl_prop);
-  if (elem_intp_wgts.size() != elem_intp_n) {
-    elem_intp_wgts.resize(elem_intp_n);
-  }
   byte += elem_intp_wgts.size() * sizeof (F);
   size += sizeof(elem_intp_wgts);
-  if (elem_intp_coor.size() != elem_intp_n * elem_d) {
-    elem_intp_coor.resize(elem_intp_n * elem_d);
-  }
   byte += elem_intp_coor.size() * sizeof (F);
   size += sizeof(elem_intp_coor);
-  if (elem_grad.size() != elem_intp_n * elem_node_n * elem_d) {
-    elem_grad.resize(elem_intp_n * elem_node_n * elem_d);
-  }
   byte += elem_grad.size() * sizeof (F);
   size += sizeof(elem_grad);
   //
@@ -432,9 +436,10 @@ private:// ====================================================================
   }
 public:
 std::size_t init (const fmr::Dim_int ndof, const fmr::Local_int nprop,
-  const fmr::Local_int* gsize, const F ysize[4], const F* mtrl_prop) {
+  const fmr::Local_int* gsize, const F ysize[4], const F* mtrl_prop,
+  const bool do_size_data=true) {
   size_t byte = init_phys(nprop, mtrl_prop);
-  return byte + init_mesh(ndof, gsize, ysize);
+  return byte + init_mesh(ndof, gsize, ysize, do_size_data);
 }
   std::size_t init_phys(// returns bytes in use by arrays
   //NOTE this amount already included in init_mesh return fvalue.
@@ -449,7 +454,8 @@ std::size_t init (const fmr::Dim_int ndof, const fmr::Local_int nprop,
   }
   std::size_t init_mesh(// returns byte size of mesh data arrays
     const fmr::Dim_int ndof,
-    const fmr::Local_int gsize[4], const F ysize[4]// total physical size
+    const fmr::Local_int gsize[4], const F ysize[4],// total physical size
+    const bool do_size_data=true
   ) {
   // These are needed to resize arrays.
   part_d = 1;//TODO arg to pass in?
@@ -459,7 +465,7 @@ std::size_t init (const fmr::Dim_int ndof, const fmr::Local_int nprop,
   if (grid_size[0] == 0) {
     throw std::invalid_argument("MeshPhys requires at least one bar element");
   }
-  std::size_t byte = init_mesh_data();// just resizes arrays
+  std::size_t byte = init_mesh_data(do_size_data);// just resizes arrays
   elem_intp_coor = F(0.5);
   elem_intp_wgts = F(1.0);
   Elem<Bars, P, F>::get_poly_grad_node(&elem_grad[0], &elem_intp_coor[0],
