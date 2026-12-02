@@ -5,6 +5,7 @@
 #include "Bars.hpp"
 #include "../tile/Bar1.hpp"// used for MeshPhys class
 #include "../../../fmr/fems/elem-jacs.hpp"
+#include "../../../fmr/fems/elem-resp.hpp"
 #include "../../../fmr/calc/pcg.hpp"
 
 #include <stdexcept>
@@ -543,9 +544,9 @@ FMR_WARN_INLINE_ON
   }//end init_mesh
 
 public://TODO move back up later **********************************************
-  //TODO variations on init and get_part_resp wit and without
+  //TODO variations on init and get_part_fofu wit and without
   //     unstructured node_coor & jinv_dets overhead for testing.
-bool get_part_resp (F* part_f, const F* part_u,
+bool get_part_fofu (F* part_f, const F* part_u,
   const fmr::Local_int elem_mod=std::numeric_limits<fmr::Local_int>::max())
   noexcept {
   // Get the response (forward pass) for  any given u.
@@ -581,8 +582,9 @@ bool get_part_resp (F* part_f, const F* part_u,
   F fval[conn_n * dofs_n];
   F jval[10];
   F G[9];// max buffer size needed (single physics)
-  F HS[9];// reused for:  F H[9]; F S[9];
+  F HS[9];// reused for:  H[9]; S[9];
   // Zero part_f to accumulate sums.
+  // part_fofu_kern_f0_ref
   for(fmr::Local_int i = 0; i < part_dofs_n; ++i) {
     part_f[i] = F(0.0);
   }
@@ -590,6 +592,7 @@ bool get_part_resp (F* part_f, const F* part_u,
   for (fmr::Local_int elem_i = 0; elem_i < this_elem_n; ++elem_i) {
     // Mesh -------------------------------------------------------------------
     //for (fmr::Local_int elem_i = 0; elem_i < halo_elem_n; ++elem_i) {
+    // part_fofu_kern_conn_ref
     for (fmr::Local_int i = 0; i < conn_n; ++i) {// Copy to conn buffer.
       conn[i] = part_node_conn[elem_i * conn_n + i];
     }
@@ -599,6 +602,7 @@ bool get_part_resp (F* part_f, const F* part_u,
         "%4u conn %u %u", elem_i, conn[0], conn[1]);
     }
 #endif
+    // part_fofu_kern_gath_u_ref
     for (fmr::Local_int i = 0; i < conn_n; ++i) {
       for (fmr::Local_int d = 0; d < dofs_n; ++d) {// Gather to uval buffer.
         uval[i * dofs_n + d] = part_u[conn[i] * dofs_n + d];
@@ -606,6 +610,7 @@ bool get_part_resp (F* part_f, const F* part_u,
     }
     // Only one constant geometric Jacobian & determinant for each
     // Bars, Tris, Tets element, regardless of the integration point count.
+    // part_fofu_kern_jacd_ref
     for (fmr::Local_int i = 0; i < jacd_size; ++i) {
       jval[i] = this_jacd[elem_i % elem_mod * elem_intp_n * jacd_size + i];
     }
@@ -616,32 +621,35 @@ bool get_part_resp (F* part_f, const F* part_u,
         "%4u %e %e", elem_i, jval[0], this_det);
     }
 #endif
+    // part_fofu_kern_f0_ref
     for (fmr::Local_int i = 0; i < conn_n * dofs_n; ++i) {
       fval[i] = F(0.0); }
     //
       // G = Jinv * grad, H =  G * u, S = E * H, f = G^T * S.
     for (fmr::Local_int ip = 0; ip < this_intp_n; ++ip) {
       //
-      // G = Jinv * grad
-      fmr::math::smat_mmul_ref(&G[0], &jval[0],
-        &grad[std::size_t(ip) * grad_size],// (elem_d * dofs_n * conn_n ) *2 FLOP
-        this_elem_d, dofs_n, conn_n);
+    fmr::fems::elem::part_fofu_kern_G// G = Jinv * grad
+      (&G[0], &jval[0], &grad[ip * grad_size], this_elem_d, dofs_n, conn_n);
       // H = G * u (strain, potential field strength)
-      fmr::math::smat_mmul_ref(&HS[0], &G[0], &uval[0],
+      fmr::fems::elem::part_fofu_kern_H(&HS[0], &G[0], &uval[0],
         dofs_n, conn_n, this_elem_d);
       // Phys -----------------------------------------------------------------
       // S = k * H (stress, flux density)
 #if 0
-      const auto dV = intp_wgts[ip] * this_det;// intp_n *1 FLOP
+      //TODO UMAT equivalent goes here, returns sigma (S) from epsilon (H)
+      /// mtrl_kern_sigk_ref
       for (fmr::Local_int i = 0; i < this_elem_d * this_elem_d; ++i) {
-        S[i] = this_prop[0] * H[i];
+        S[i] = this_prop[0] * H[i];// part_fofu_kern_S_ref
       }
+      // mtrl_mtrl_kern_sigdV_pois_1d_ref
+      const auto dV = intp_wgts[ip] * this_det;// intp_n *1 FLOP
       for (fmr::Local_int i=0; i<(this_elem_d*this_elem_d); ++i) {
-        S[i]*= dV;
+        S[i]*= dV;// part_fofu_kern_SdV_ref
       }
 #else
+      //TODO UMAT equivalent, returns H with dV already applied
+      // mtrl_kern_sigkdV_ref
       const auto kdV = this_prop[0] * intp_wgts[ip] * this_det;// intp_n *2 FLOP
-      //TODO UMAT equivalent goes here
       //  S = k * H * dF (merged)
       for (fmr::Local_int i=0; i<(this_elem_d*this_elem_d); ++i) {
         //S[i] = this_prop[0] * H[i] * dV;// apply dV where appropriate.
@@ -650,9 +658,10 @@ bool get_part_resp (F* part_f, const F* part_u,
 #endif
       // Mesh -----------------------------------------------------------------
       // f = GT * S [* dV, optional possibility]
-      fmr::math::smat_tmul_ref(&fval[0], &G[0], &HS[0],
+      fmr::fems::elem::part_fofu_kern_f(&fval[0], &G[0], &HS[0],
         conn_n, dofs_n, this_elem_d);
       }// end this_intp_n loop
+      // part_fofu_kern_scat_fsum_ref
       for (fmr::Local_int i = 0; i < conn_n; ++i) {// Scatter to part_f.
         for (fmr::Local_int d = 0; d < dofs_n; ++d) {
           part_f[conn[i] * dofs_n + d] += fval[i * dofs_n + d];

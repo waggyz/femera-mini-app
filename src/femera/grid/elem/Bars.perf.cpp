@@ -124,6 +124,7 @@ fmr::Exit_int main (int argc, char** argv) {
   // Get derived mesh partition information.
 const auto part_elem_n = TileBar1::get_part_elem_n (&data_elem_dims[0]);
 const auto part_node_n = TileBar1::get_part_node_n (&data_elem_dims[0]);
+const auto part_node_max = part_node_n;
 static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars elements
   // Make the mesh.
   std::valarray<fmr::Local_int> data_node_conn
@@ -139,20 +140,19 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
   }
 #endif
   // Initialize physics -------------------------------------------------------
-  static constexpr fmr::Local_int vect_dofs_n = part_d;// elasticity
-  static constexpr fmr::Local_int scal_dofs_n = 0;
-  static constexpr fmr::Local_int mtrl_prop_n = 1;
+  static constexpr fmr::Local_int node_dofs_n = part_d;// elasticity
+  const fmr::Local_int part_dofs_n = part_node_n * node_dofs_n;
+  const fmr::Local_int part_dofs_max = part_node_n * node_dofs_n;
+  //TODO size to max, subsequently only zero to current size if needed
+  auto data_f = std::valarray<fmr::Phys_float>(part_dofs_n);// Zeroed in iter.
+  auto data_u = std::valarray<fmr::Phys_float>(fmr::Phys_float(0.0), part_dofs_max);
+  //TODO init part_u to constant strain (potential field strength).
   //
+  static constexpr fmr::Local_int mtrl_prop_n = 1;
   const std::valarray<fmr::Phys_float>
   mtrl_prop(fmr::Phys_float(mtrl_modx * bars_area), mtrl_prop_n);// N
   //
-  static constexpr fmr::Local_int node_dofs_n = scal_dofs_n + vect_dofs_n;
-  const fmr::Local_int part_dofs_n = part_node_n * node_dofs_n;
-  //TODO size to max, subsequently only zero to current size if needed
-  auto data_f = std::valarray<fmr::Phys_float>(part_dofs_n);// Zeroed in iter.
-  auto data_u = std::valarray<fmr::Phys_float>(fmr::Phys_float(0.0), part_dofs_n);
-  //TODO init part_u to constant strain (potential field strength).
-  //
+  // Boundary conditions ------------------------------------------------------
   fmr::BCList<fmr::Phys_float> part_disp_bc;
   fmr::BCList<fmr::Phys_float> part_load_bc;
   {// Scope boundary condition maps. These sort and dedupe BCs.
@@ -306,7 +306,7 @@ FMR_WARN_INLINE_ON
       bad_jac_n, part_elem_n * elem_intp_n );
     }
     // Diagonal preconditioner (already inverted & synced)
-    auto data_Minv = std::valarray<float>(1.0, part_dofs_n);
+    auto data_Minv = std::valarray<float>(1.0, part_dofs_max);
     femera::grid::test::set_bc0(&data_Minv[0], part_disp_bc);
     //femera::grid::test::set_bc0(&data_Minv[0], part_load_bc);
     //
@@ -395,7 +395,7 @@ FMR_WARN_INLINE_ON
       const auto this_dofs_n = part_node_n * node_dofs_n;
         //
         time_iter.add_idle_time_now();// busy time ----------------------------
-        iter_res2 = phsh.get_part_resp (&part_f[0],
+        iter_res2 = phsh.get_part_fofu (&part_f[0],
           (this_iter == 0 ? &part_u[0] : slvr.ptr_p()), elem_mod);
         //if (init_res2 < abs_tol2) {++this_iter; break;}
         init_res2 = (this_iter == 0) ? iter_res2 : init_res2;
