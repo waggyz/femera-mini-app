@@ -16,9 +16,9 @@ namespace fmr { namespace fems { namespace elem {
 // These are declared here, and defined in elem-resp.ipp.
 //
 template<typename F>
-inline static constexpr// G = Jinv * grad (elem_d * dofs_n * conn_n ) *2 FLOP
+inline static constexpr// G = Jinv * grad (elem_d * elem_d * conn_n ) *2 FLOP
 void part_FofU_kern_G_ref (F* G, const F* jval, const F* grad,
-  const fmr::Dim_int elem_d, const fmr::Dim_int dofs_n, const fmr::Dim_int conn_n);
+  const fmr::Dim_int elem_d, const fmr::Dim_int conn_n);
 //
 template<typename F>
 inline static constexpr// // H = G * u (strain, potential field strength)
@@ -68,8 +68,8 @@ void part_FofU_kern_F_1 (F* fval, const F* G, const F* HS,
 template<typename F>
 inline static constexpr// G = Jinv * grad (elem_d * dofs_n * conn_n ) *2 FLOP
 void part_FofU_kern_G (F* G, const F* jval, const F* grad,
-  const fmr::Dim_int elem_d, const fmr::Dim_int dofs_n, const fmr::Dim_int conn_n){
-    part_FofU_kern_G_ref(G, jval, grad, elem_d, dofs_n, conn_n);
+  const fmr::Dim_int elem_d, const fmr::Dim_int conn_n){
+    part_FofU_kern_G_ref(G, jval, grad, elem_d, conn_n);
   }
 template<typename F>
 inline static constexpr// // H = G * u (strain, potential field strength)

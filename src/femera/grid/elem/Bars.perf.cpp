@@ -171,8 +171,8 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
   //
 FMR_WARN_INLINE_OFF
   {// Scope boundary condition objects. These sort and dedupe BCs.
-    fmr::calc::BCs<fmr::Phys_float, fmr::Local_int> disp_bc;
-    fmr::calc::BCs<fmr::Phys_float, fmr::Local_int> load_bc;
+    fmr::calc::BCs<fmr::Phys_float, fmr::Local_int> disp_bc(node_dofs_n);
+    fmr::calc::BCs<fmr::Phys_float, fmr::Local_int> load_bc(node_dofs_n);
     //
     disp_bc.set_bc(0, 0.0);// Fix left end.
     //
@@ -459,7 +459,7 @@ FMR_WARN_INLINE_ON
       const auto this_dofs_n = part_node_n * node_dofs_n;
         //
         time_iter.add_idle_time_now();// busy time ----------------------------
-        iter_res2 = phsh.get_tens_FofU (&part_f[0],
+        iter_res2 = phsh.get_tnsr_FofU (&part_f[0],
           (this_iter == 0 ? &part_u[0] : slvr.ptr_p()));
         //if (init_res2 < abs_tol2) {++this_iter; break;}
         init_res2 = (this_iter == 0) ? iter_res2 : init_res2;

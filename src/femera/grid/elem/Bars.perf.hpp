@@ -516,13 +516,13 @@ FMR_WARN_INLINE_ON
   }//end init_mesh
 
 public://TODO move back up later **********************************************
-  //TODO variations on init and get_tens_FofU with and without
+  //TODO variations on init and get_tnsr_FofU with and without
   //     unstructured node_coor & jinv_dets overhead for testing.
   //TODO dofs_n arg for other (non-elasticity) phys?
   //TODO member variable for intp_n?
 //bool get_part_FofU (F* part_f, const F* part_u, fmr::Dim_int dofs_n)
 //constexpr// noinline
-bool get_tens_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
+bool get_tnsr_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
   const fmr::Local_int intp_n = elem_intp_n// constexpr default
   )
   //const fmr::Local_int elem_mod=std::numeric_limits<fmr::Local_int>::max())
@@ -540,8 +540,9 @@ bool get_tens_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
   constexpr fmr::Dim_int jacd_size = elem_d * elem_d + 1;
   constexpr fmr::Dim_int elem_jacd_n = 1;// only 1 for simplex elem
   constexpr fmr::Dim_int elem_jacd_size = elem_jacd_n * jacd_size;
-//  constexpr auto jacd_size_each    = elem_d * elem_d + 1;
-//  const auto elem_jacd_size        = jacd_size_each * 1;// only 1 for simplex elem
+  //
+  constexpr bool is_tile = false;//TODO incomplete
+  //
   const auto this_elem_n           = MeshTile::get_part_elem_n (&grid_size[0]);
   const auto halo_elem_n           = MeshTile::get_halo_elem_n (&grid_size[0]);
   const auto halo_node_n           = MeshTile::get_halo_node_n (&grid_size[0]);
@@ -563,13 +564,26 @@ bool get_tens_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
   // Zero part_f to accumulate sums.
   // part_FofU_kern_F0_ref
   for(fmr::Local_int i = 0; i < part_dofs_n; ++i) {part_f[i] = F(0.0);}
+  if (is_tile) {
+    for (fmr::Local_int i = 0; i < elem_jacd_size; ++i) {
+      jval[i] = this_jacd[i];
+    }//NOTE Hoisted out of integration point loop since constant for Bars elements.
+    //const auto this_det = jval[jacd_size - 1];// last value
+  }
   // Element loop =========================================================
   for (fmr::Local_int elem_i = 0; elem_i < this_elem_n; ++elem_i) {
     // Mesh -------------------------------------------------------------------
     //for (fmr::Local_int elem_i = 0; elem_i < halo_elem_n; ++elem_i) {
-    // part_FofU_kern_conn_ref
-    for (fmr::Local_int i = 0; i < conn_n; ++i) {// Copy to conn buffer.
-      conn[i] = part_node_conn[elem_i * conn_n + i];
+    //TODO if is_tile, use constexpr conn filler
+    if (is_tile) {
+      for (fmr::Local_int i = 0; i < conn_n; ++i) {
+        MeshTile::get_tile_node_conn (&conn[0], elem_i, &grid_size[0]);
+      }
+    } else {
+      // part_FofU_kern_conn_ref
+      for (fmr::Local_int i = 0; i < conn_n; ++i) {// Copy to conn buffer.
+        conn[i] = part_node_conn[elem_i * conn_n + i];
+      }
     }
 #ifdef DEBUG_PRINT
     if (this_iter < 1 && elem_i < 10) {// Only print the first few elements for debugging.
@@ -586,9 +600,10 @@ bool get_tens_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
     // Only one constant geometric Jacobian & determinant for each
     // Bars, Tris, Tets element, regardless of the integration point count,
     // so elem_jacd_size = jacd_size
-    // part_FofU_kern_jacd_ref
-    for (fmr::Local_int i = 0; i < elem_jacd_size; ++i) {
-      jval[i] = this_jacd[elem_i * elem_jacd_size + i];
+    if (!is_tile) {
+      for (fmr::Local_int i = 0; i < elem_jacd_size; ++i) {
+        jval[i] = this_jacd[elem_i * elem_jacd_size + i];
+      }
     }//NOTE Hoisted out of integration point loop since constant for Bars elements.
     const auto this_det = jval[jacd_size - 1];// last value
 #if 0
@@ -609,7 +624,7 @@ bool get_tens_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
 #else
       // Faster for Bar1
       fmr::fems::elem::part_FofU_kern_G// G = Jinv * grad
-        (&G[0], &jval[0], &grad[ip * grad_size], elem_d, dofs_n, conn_n);
+        (&G[0], &jval[0], &grad[ip * grad_size], elem_d, conn_n);
       // H = G * u (strain, potential field strength)
       fmr::fems::elem::part_FofU_kern_H(&HS[0], &G[0], &uval[0],
         dofs_n, conn_n, elem_d);
@@ -671,7 +686,7 @@ bool get_tens_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
     }//end if (elem_i == halo_elem_n - 1)
   }//end elem loop
   return true;
-}// end get_tens_FofU
+}// end get_tnsr_FofU
 //
 };//end class MeshPhys
 //
