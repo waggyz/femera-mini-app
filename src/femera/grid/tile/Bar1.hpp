@@ -136,8 +136,27 @@ private:
   //
   // Mesh operations ----------------------------------------------------------
   //
+  static inline fmr::Local_int calc_part_elem_conn (
+    fmr::Local_int* node_conn,
+    const fmr::Local_int* part_elem_dims,
+    const fmr::Dim_int elem_p
+  ) noexcept;
+  template <typename F=fmr::Geom_float>
+  static fmr::Local_int calc_part_node_coor (
+    F* node_coor, const F* tile_size,
+    const fmr::Local_int* part_elem_dims,
+    const fmr::Dim_int elem_p, const fmr::Dim_int part_d,
+    const F* part_orig
+  ) noexcept;
+  template <typename F=fmr::Geom_float>
+  static fmr::Local_int calc_part_vert_coor (
+    F* vert_coor, const F* tile_size,
+    const fmr::Local_int* part_elem_dims,
+    const fmr::Dim_int elem_p, const fmr::Dim_int part_d,
+    const F* part_orig
+  ) noexcept;
   template <typename F=fmr::Geom_float>// Get a whole mesh (for comparison)
-  static fmr::Local_int calc_tile_mesh (// returns halo_elem_n
+  static fmr::Local_int calc_part_mesh (// returns halo_elem_n
     fmr::Local_int* node_conn, F* node_coor,//NOTE elems halo sorted, nodes not.
     const F* tile_size,// only [0] used for this tile
     const fmr::Local_int* part_elem_dims,

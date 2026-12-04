@@ -207,35 +207,73 @@ constexpr bool Bar1::calc_tile_elem_jacs_invt_dets (Y* jacs_dets,
         }
 #endif
 */
+  inline fmr::Local_int Bar1::calc_part_elem_conn (
+    fmr::Local_int* node_conn,
+    const fmr::Local_int* part_elem_dims,
+    const fmr::Dim_int elem_p
+  ) noexcept {
+    if (!node_conn || !part_elem_dims) return 0;
+    const auto part_elem_n = get_part_elem_n (part_elem_dims);
+    const fmr::Local_int elem_node_n = elem_p + 1;
+    for (fmr::Local_int el = 0; el < part_elem_n; ++el) {
+      const auto h = calc_sort_halo_elem (el, part_elem_dims);
+      calc_tile_node_conn (&node_conn[el * elem_node_n], h, part_elem_dims, elem_p);
+    }
+    return calc_halo_elem_n (part_elem_dims, elem_p);
+  }
+
   template <typename F>
-  fmr::Local_int Bar1::calc_tile_mesh (// returns halo_elem_n
+  fmr::Local_int Bar1::calc_part_node_coor (
+    F* node_coor, const F* tile_size,
+    const fmr::Local_int* part_elem_dims,
+    const fmr::Dim_int elem_p, const fmr::Dim_int part_d,
+    const F* part_orig
+  ) noexcept {
+    if (!node_coor || !tile_size || !part_elem_dims || part_d > 3) return 0;
+    const auto part_node_n = calc_tile_part_node_n (elem_p, part_elem_dims);
+    F buf[3];
+    for (fmr::Local_int n = 0; n < part_node_n; ++n) {
+      calc_tile_part_node_coor (buf, n, elem_p, part_elem_dims, tile_size, part_orig);
+      for (fmr::Dim_int d = 0; d < part_d; ++d) {
+        node_coor[n * part_d + d] = buf[d];
+      }
+    }
+    return calc_halo_elem_n (part_elem_dims, elem_p);
+  }
+
+  template <typename F>
+  fmr::Local_int Bar1::calc_part_vert_coor (
+    F* vert_coor, const F* tile_size,
+    const fmr::Local_int* part_elem_dims,
+    const fmr::Dim_int elem_p, const fmr::Dim_int part_d,
+    const F* part_orig
+  ) noexcept {
+    if (!vert_coor || !tile_size || !part_elem_dims || part_d > 3) return 0;
+    const fmr::Local_int vert_n = part_elem_dims[0] + 1;
+    F buf[3];
+    for (fmr::Local_int v = 0; v < vert_n; ++v) {
+      calc_tile_vert_coor (buf, v, vert_n, tile_size, part_orig);
+      for (fmr::Dim_int d = 0; d < part_d; ++d) {
+        vert_coor[v * part_d + d] = buf[d];
+      }
+    }
+    return calc_halo_elem_n (part_elem_dims, elem_p);
+  }
+
+  template <typename F>
+  fmr::Local_int Bar1::calc_part_mesh (// returns halo_elem_n
     fmr::Local_int* node_conn, F* node_coor,//NOTE elems halo sorted, nodes not.
     const F tile_size[3],// only [0] used for this tile
     const fmr::Local_int* part_elem_dims,
     const fmr::Dim_int elem_p,
     const fmr::Dim_int part_d,
     const F* orig_coor
-  ) noexcept{
-  if (!node_conn || !node_coor || !tile_size || !part_elem_dims) return 0;
-  const auto part_elem_n = get_part_elem_n (part_elem_dims);
-  const fmr::Local_int elem_node_n = elem_p + 1;
-  //
-  // Connectivity: first halo elements, then the remaining elements.
-  for (fmr::Local_int el = 0; el < part_elem_n; ++el) {
-    const auto h = calc_sort_halo_elem (el, part_elem_dims);
-    calc_tile_node_conn (&node_conn[el * elem_node_n], h, part_elem_dims, elem_p);
-  }
-  // Node coordinates
-  //TODO also renumber local nodes, halo first.
-  const auto part_node_n = calc_tile_part_node_n (elem_p, part_elem_dims);
-  F buf[3];
-  for ( fmr::Local_int n=0; n < part_node_n; ++n) {
-    calc_tile_part_node_coor (buf, n, elem_p, part_elem_dims, tile_size, orig_coor);
-    for (fmr::Dim_int d = 0; d < part_d; ++d) {
-      node_coor[n * part_d + d] = buf[d];
-    }
-  }
-  return calc_halo_elem_n (part_elem_dims, elem_p);
+  ) noexcept {
+    if (!node_conn || !node_coor || !tile_size || !part_elem_dims
+        || part_d > 3) return 0;
+    calc_part_elem_conn (node_conn, part_elem_dims, elem_p);
+    return calc_part_node_coor (
+      node_coor, tile_size, part_elem_dims, elem_p, part_d, orig_coor);
   }
 
 

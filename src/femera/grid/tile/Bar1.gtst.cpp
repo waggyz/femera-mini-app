@@ -334,6 +334,38 @@ TEST( GridTileBar1, WholeMeshDefaultOrigin ){
   }
 }
 
+TEST( GridTileBar1, WholeMeshParts ){
+  constexpr Tile<Bar1, 2, double> tile;
+  const fmr::Local_int dims[3] = {4, 1, 1};
+  const double tile_size[3] = {6.0, 3.0, -3.0};
+  const double origin[3] = {1.0, -2.0, 4.0};
+  fmr::Local_int conn[12] = {};
+  fmr::Local_int mesh_conn[12] = {};
+  double node_coor[27] = {};
+  double mesh_node_coor[27] = {};
+  double vert_coor[15] = {};
+
+  EXPECT_EQ( tile.get_part_elem_conn (conn, dims), 2 );
+  EXPECT_EQ( tile.get_part_node_coor (
+    node_coor, tile_size, dims, 3, origin), 2 );
+  EXPECT_EQ( tile.get_part_vert_coor (
+    vert_coor, tile_size, dims, 3, origin), 2 );
+  EXPECT_EQ( tile.get_part_mesh (
+    mesh_conn, mesh_node_coor, tile_size, dims, 3, origin), 2 );
+
+  for (fmr::Local_int i = 0; i < 12; ++i) {
+    EXPECT_EQ( conn[i], mesh_conn[i] );
+  }
+  for (fmr::Local_int i = 0; i < 27; ++i) {
+    EXPECT_DOUBLE_EQ( node_coor[i], mesh_node_coor[i] );
+  }
+  for (fmr::Local_int v = 0; v < 5; ++v) {
+    for (fmr::Dim_int d = 0; d < 3; ++d) {
+      EXPECT_DOUBLE_EQ( vert_coor[v * 3 + d], origin[d] + v * tile_size[d] );
+    }
+  }
+}
+
 TEST( GridTileBar1, PartitionedTileVertexConnectivity ){
   constexpr Tile<Bar1> bar1;
   const fmr::Local_int part_size[1] = {3};

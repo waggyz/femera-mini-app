@@ -303,7 +303,33 @@ class Tile {
     const fmr::Local_int record_i) noexcept;
 
   // Mesh operations ----------------------------------------------------------
-  //// Get a whole mesh (for export and testing)
+  // Whole partition mesh parts (for export and testing)
+  static fmr::Local_int get_part_elem_conn (// halo sorted
+    fmr::Local_int* node_conn, const fmr::Local_int* part_elem_dims
+  ) noexcept {
+    return T::calc_part_elem_conn(node_conn, part_elem_dims, P);
+  }
+  static fmr::Local_int get_part_node_coor (// returns halo_elem_n
+    F* node_coor,//NOTE elems halo sorted, nodes not.
+    const F* tile_size,
+    const fmr::Local_int* part_elem_dims,
+    const fmr::Dim_int part_d,
+    const F* part_orig = nullptr
+  ) noexcept {
+    return T::calc_part_node_coor(node_coor,
+      tile_size, part_elem_dims, P, part_d, part_orig);
+  }
+  static fmr::Local_int get_part_vert_coor (// returns halo_elem_n
+     F* vert_coor,//NOTE elems halo sorted, nodes not.
+    const F* tile_size,
+    const fmr::Local_int* part_elem_dims,
+    const fmr::Dim_int part_d,
+    const F* part_orig = nullptr
+  ) noexcept {
+    return T::calc_part_vert_coor(vert_coor,
+      tile_size, part_elem_dims, P, part_d, part_orig);
+  }
+  //// Get a whole mesh, conn & coor (for export and testing)
   static fmr::Local_int get_part_mesh (// returns halo_elem_n
     fmr::Local_int* node_conn, F* node_coor,//NOTE elems halo sorted, nodes not.
     const F* tile_size,
@@ -311,10 +337,10 @@ class Tile {
     const fmr::Dim_int part_d,
     const F* part_orig = nullptr
   ) noexcept {
-    return T::calc_tile_mesh(node_conn, node_coor,
+    return T::calc_part_mesh(node_conn, node_coor,
       tile_size, part_elem_dims, P, part_d, part_orig);
   }
-  private:
+  private:// ==================================================================
   template <class S>
   static constexpr auto calc_part_elem_n (
     const fmr::Local_int* dims, int) noexcept

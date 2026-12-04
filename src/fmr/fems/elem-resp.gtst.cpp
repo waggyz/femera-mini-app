@@ -9,7 +9,6 @@ TEST(FmrFemsElemResp, TrivialTest) {
 
 TEST(FmrFemsElemResp, GRefAndInterfaceMatchConnectedNodeMajorGradients) {
   constexpr fmr::Dim_int elem_d = 2;
-  constexpr fmr::Dim_int dofs_n = 2;
   constexpr fmr::Dim_int conn_n = 3;
   const double jtnv[elem_d * elem_d] = {1.0, 2.0, 3.0, 4.0};
   const double grad[conn_n * elem_d] = {-1.0, 2.0, 3.0, -4.0, 5.0, 6.0};

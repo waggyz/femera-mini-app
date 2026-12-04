@@ -16,9 +16,9 @@ namespace femera { namespace grid { namespace test {
 using femera::grid::elem::Elem;
 using femera::grid::elem::Bars;
 
-  template <fmr::Dim_int P=1,
-    typename Y=fmr::Phys_float, typename G=fmr::Geom_float> inline
-  fmr::Local_int calc_bars_invt_dets (Y* part_invt_dets,
+template <fmr::Dim_int P=1,
+  typename Y=fmr::Phys_float, typename G=fmr::Geom_float> inline
+fmr::Local_int calc_bars_invt_dets (Y* part_invt_dets,
     const G* part_node_coor,// for full P elem.
     const fmr::Local_int* part_node_conn,
     const fmr::Local_int part_elem_n,
@@ -570,11 +570,10 @@ bool get_tnsr_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
     }//NOTE Hoisted out of integration point loop since constant for Bars elements.
     //const auto this_det = jval[jacd_size - 1];// last value
   }
-  // Element loop =========================================================
+  // Element loop =============================================================
   for (fmr::Local_int elem_i = 0; elem_i < this_elem_n; ++elem_i) {
     // Mesh -------------------------------------------------------------------
     //for (fmr::Local_int elem_i = 0; elem_i < halo_elem_n; ++elem_i) {
-    //TODO if is_tile, use constexpr conn filler
     if (is_tile) {
       for (fmr::Local_int i = 0; i < conn_n; ++i) {
         MeshTile::get_tile_node_conn (&conn[0], elem_i, &grid_size[0]);
