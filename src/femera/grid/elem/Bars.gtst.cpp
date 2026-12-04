@@ -5,6 +5,7 @@
 #include "../../../fmr/fems/elem-jacs.hpp"
 #include "../../../fmr/fems/elem-poly.hpp"
 #include "../../../fmr/smat.hpp"
+#include "../../../fmr/calc/BCs.hpp"
 
 #include <gtest/gtest.h>
 
@@ -24,8 +25,8 @@ namespace femera { namespace grid { namespace elem {
 
 template <typename F, typename G>
 void check_mixed_precision_bcs () {
-  fmr::BCMap<G> map = {{2, G(-0.5)}, {0, G(1.25)}};
-  const fmr::BCList<G> bcs(map);
+  fmr::calc::BCMap<G> map = {{2, G(-0.5)}, {0, G(1.25)}};
+  const fmr::calc::BCList<G> bcs(map);
   ASSERT_EQ(bcs.dofs.size(), 2u);
   ASSERT_EQ(bcs.vals.size(), 2u);
   EXPECT_EQ(bcs.dofs[0], 0u);
@@ -33,26 +34,26 @@ void check_mixed_precision_bcs () {
   EXPECT_EQ(bcs.dofs[1], 2u);
   EXPECT_EQ(bcs.vals[1], G(-0.5));
   F vals[] = {F(4), F(5), F(6)};
-  EXPECT_EQ(test::set_bcs(vals, bcs), 2u);
+  EXPECT_EQ(fmr::calc::set_bcs(vals, bcs), 2u);
   EXPECT_EQ(vals[0], F(1.25));
   EXPECT_EQ(vals[1], F(5));
   EXPECT_EQ(vals[2], F(-0.5));
-  EXPECT_EQ(test::sum_bcs(vals, bcs), 2u);
+  EXPECT_EQ(fmr::calc::sum_bcs(vals, bcs), 2u);
   EXPECT_EQ(vals[0], F(2.5));
   EXPECT_EQ(vals[1], F(5));
   EXPECT_EQ(vals[2], F(-1));
-  EXPECT_EQ(test::set_bc0(vals, bcs), 2u);
+  EXPECT_EQ(fmr::calc::set_bc0(vals, bcs), 2u);
   EXPECT_EQ(vals[0], F(0));
   EXPECT_EQ(vals[1], F(5));
   EXPECT_EQ(vals[2], F(0));
 
-  const fmr::BCList<G> empty{fmr::BCMap<G>{}};
-  const fmr::BCList<G> default_empty;
+  const fmr::calc::BCList<G> empty{fmr::calc::BCMap<G>{}};
+  const fmr::calc::BCList<G> default_empty;
   EXPECT_TRUE(default_empty.dofs.empty());
   EXPECT_TRUE(default_empty.vals.empty());
-  EXPECT_EQ(test::set_bcs(vals, empty), 0u);
-  EXPECT_EQ(test::sum_bcs(vals, empty), 0u);
-  EXPECT_EQ(test::set_bc0(vals, empty), 0u);
+  EXPECT_EQ(fmr::calc::set_bcs(vals, empty), 0u);
+  EXPECT_EQ(fmr::calc::sum_bcs(vals, empty), 0u);
+  EXPECT_EQ(fmr::calc::set_bc0(vals, empty), 0u);
   EXPECT_EQ(vals[0], F(0));
   EXPECT_EQ(vals[1], F(5));
   EXPECT_EQ(vals[2], F(0));
@@ -78,17 +79,17 @@ static void check_bar_prototype_case (
   float minv[10];
   for (fmr::Local_int i = 0; i < dofs_n; ++i) { minv[i] = 1.0f; }
 
-  fmr::BCMap<fmr::Phys_float> disp_map = {{0, 0.0}};
-  fmr::BCMap<fmr::Phys_float> load_map;
+  fmr::calc::BCMap<fmr::Phys_float> disp_map = {{0, 0.0}};
+  fmr::calc::BCMap<fmr::Phys_float> load_map;
   if (!force_controlled) {
     disp_map[dofs_n - 1] = end_disp;
   } else {
     load_map[dofs_n - 1] = end_load;
   }
-  const fmr::BCList<fmr::Phys_float> disp_bc(disp_map);
-  const fmr::BCList<fmr::Phys_float> load_bc(load_map);
-  test::set_bcs(u, disp_bc);
-  test::set_bc0(minv, disp_bc);
+  const fmr::calc::BCList<fmr::Phys_float> disp_bc(disp_map);
+  const fmr::calc::BCList<fmr::Phys_float> load_bc(load_map);
+  fmr::calc::set_bcs(u, disp_bc);
+  fmr::calc::set_bc0(minv, disp_bc);
 
   test::MeshPhys<tile::Bar1, 1, double> mesh;
   mesh.init_phys(1, &ea);
@@ -174,9 +175,9 @@ TEST( GridElemBars, PrototypeSolverFlopCount ){
   double u_a[] = {0.0, 0.0, 0.0};
   double u_ref[] = {0.0, 0.0, 0.0};
   float minv[] = {1.0f, 1.0f, 1.0f};
-  const fmr::BCList<fmr::Phys_float> no_load{fmr::BCMap<fmr::Phys_float>{}};
-  const fmr::BCList<fmr::Phys_float> loads{
-    fmr::BCMap<fmr::Phys_float>{{0, 4.0}, {2, 1.0}}};
+  const fmr::calc::BCList<fmr::Phys_float> no_load{fmr::calc::BCMap<fmr::Phys_float>{}};
+  const fmr::calc::BCList<fmr::Phys_float> loads{
+    fmr::calc::BCMap<fmr::Phys_float>{{0, 4.0}, {2, 1.0}}};
   test::PCGsProto<double> solver_a;
   test::PCGsProto<double> solver_ref;
   EXPECT_EQ(solver_a.get_init_flop(), 0u);

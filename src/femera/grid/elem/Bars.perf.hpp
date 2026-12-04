@@ -70,33 +70,6 @@ using femera::grid::elem::Bars;
     return bad;
   }//end calc_bars_invt_dets
 
-  template <typename F=fmr::Phys_float, typename G=fmr::Phys_float> inline
-  fmr::Local_int set_bcs (F* vals, const fmr::BCList<G>& bcs){
-    const auto n = fmr::Local_int(bcs.dofs.size());
-    if (n>0) {
-      for (fmr::Local_int i = 0; i < n; ++i) {
-        vals[bcs.dofs[i]] = F(bcs.vals[i]);// Set vals.
-    } }
-  return n;
-}
-  template <typename F=fmr::Phys_float, typename G=fmr::Phys_float> inline
-  fmr::Local_int set_bc0 (F* vals, const fmr::BCList<G>& bcs){// sets listed dof to 0
-    const auto n = fmr::Local_int(bcs.dofs.size());
-    if (n>0) {
-      for (fmr::Local_int i = 0; i < n; ++i) {
-        vals[bcs.dofs[i]] = F(0);// Set vals.
-    } }
-  return n;
-}
-  template <typename F=fmr::Phys_float, typename G=fmr::Phys_float> inline
-  fmr::Local_int sum_bcs (F* vals, const fmr::BCList<G>& bcs){
-  const auto n = fmr::Local_int(bcs.dofs.size());
-    if (n>0) {
-    for (fmr::Local_int i = 0; i < n; ++i) {
-      vals[bcs.dofs[i]] += F(bcs.vals[i]);// Sum vals.
-    } }
-  return n;
-}
 #if 0
 template <typename T,
   fmr::Local_int M=std::numeric_limits<fmr::Local_int>::max()> inline
@@ -116,7 +89,7 @@ PCGsProto() : p(), r(), z(), zet2 (std::numeric_limits<F>::max()),
 //= default;//default constructor
 //
 template<typename M=float> inline FMR_ALWAYS_INLINE
-F init (F* f, const M* Minv, const fmr::BCList<F>& load_bc,
+F init (F* f, const M* Minv, const fmr::calc::BCList<F>& load_bc,
     const fmr::Local_int ndof, const bool do_size_data = true) {
   if (do_size_data) {// allows first init to max size, subsequent calls can skip
       init_data (ndof);
@@ -146,7 +119,7 @@ std::size_t get_byte_size() const {//NOTE includes zet2 and FLOP counters
 }
 // Kernel variations ----------------------------------------------------------
 template <typename M> inline FMR_ALWAYS_INLINE
-F init_a (F* f, const M* Minv, const fmr::BCList<F>& load_bc,
+F init_a (F* f, const M* Minv, const fmr::calc::BCList<F>& load_bc,
   const fmr::Local_int ndof)
 {
   count_flops(ndof, load_bc.dofs.size());
@@ -157,7 +130,7 @@ F init_a (F* f, const M* Minv, const fmr::BCList<F>& load_bc,
   return zet2;
 }
 template <typename M> inline
-F init_ref(F* f, const M* Minv, const fmr::BCList<F>& load_bc,
+F init_ref(F* f, const M* Minv, const fmr::calc::BCList<F>& load_bc,
     const fmr::Local_int ndof) {
   count_flops(ndof, load_bc.dofs.size());
   fmr::calc::pcg_kern_init_a_ref(&r[0], &f[0], &load_bc, ndof);
@@ -326,9 +299,6 @@ private:// ====================================================================
   std::valarray<F> elem_intp_wgts;
   //
   std::valarray<F> part_mtrl_prop;
-  //
-//  BCList part_disp_bc;//TODO small class to handle BCList, BCMap, set_*_bc,...
-//  BCList data_load_bc;
   //
   fmr::Dim_int node_ndof;//TODO remove?
 //  fmr::Dim_int part_d;//TODO REMOVE// Containing spatial dimension

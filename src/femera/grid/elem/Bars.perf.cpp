@@ -1,6 +1,7 @@
 #include "Bars.perf.hpp"
 
 #include "../tile/Bar1.hpp"
+#include "../../../fmr/calc/BCs.hpp"
 
 #include <type_traits>
 #include <valarray>
@@ -165,11 +166,11 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
   mtrl_prop(fmr::Phys_float(mtrl_modx * bars_area), mtrl_prop_n);// N
   //
   // Boundary conditions ------------------------------------------------------
-  fmr::BCList<fmr::Phys_float> part_disp_bc;
-  fmr::BCList<fmr::Phys_float> part_load_bc;
+  fmr::calc::BCList<fmr::Phys_float, fmr::Local_int> part_disp_bc;
+  fmr::calc::BCList<fmr::Phys_float, fmr::Local_int> part_load_bc;
   {// Scope boundary condition maps. These sort and dedupe BCs.
-    fmr::BCMap<fmr::Phys_float> map_disp_bc;
-    fmr::BCMap<fmr::Phys_float> map_load_bc;
+    fmr::calc::BCMap<fmr::Phys_float, fmr::Local_int> map_disp_bc;
+    fmr::calc::BCMap<fmr::Phys_float, fmr::Local_int> map_load_bc;
     //
     map_disp_bc[0] = fmr::Phys_float(0.0);// Fix left end.
     //
@@ -201,8 +202,8 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
     //  est_disp = end_load / mtrl_prop[0];
    // }
 FMR_WARN_INLINE_OFF
-    part_disp_bc = fmr::BCList<fmr::Phys_float>(map_disp_bc);
-    part_load_bc = fmr::BCList<fmr::Phys_float>(map_load_bc);
+    part_disp_bc = fmr::calc::BCList<fmr::Phys_float>(map_disp_bc);
+    part_load_bc = fmr::calc::BCList<fmr::Phys_float>(map_load_bc);
   }
 FMR_WARN_INLINE_ON
   // These are kept for correctness check after solve.
@@ -323,7 +324,7 @@ FMR_WARN_INLINE_ON
     }
     // Diagonal preconditioner (already inverted & synced)
     auto data_Minv = std::valarray<float>(1.0, part_dofs_max);
-    femera::grid::test::set_bc0(&data_Minv[0], part_disp_bc);
+    fmr::calc::set_bc0(&data_Minv[0], part_disp_bc);
     //femera::grid::test::set_bc0(&data_Minv[0], part_load_bc);
     //
     // Calculate the total data size for the part.
@@ -449,7 +450,7 @@ FMR_WARN_INLINE_ON
       data_u = 0.0;
     break;
     }
-      femera::grid::test::set_bcs(&part_u[0], part_disp_bc);
+      fmr::calc::set_bcs(&part_u[0], part_disp_bc);
       //
       data_byte_size = phsh.init(node_dofs_n, mtrl_prop_n,
         &data_elem_dims[0], &phys_size[0], &mtrl_prop[0], test_i == 0);// include data resizing

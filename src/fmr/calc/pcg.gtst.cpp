@@ -42,7 +42,7 @@ constexpr bool check_pcg_kernels () {
     return false;
   fmr::calc::pcg_kern_iter_gh(u2, p2, z2, 2.0, beta, 2);
   double r3[] = {0.0, 0.0};
-  fmr::calc::pcg_kern_init_a_1(r3, f, static_cast<const fmr::BCList<double>*>(nullptr), 0, 2);
+  fmr::calc::pcg_kern_init_a_1(r3, f, static_cast<const fmr::calc::BCList<double, fmr::Local_int>*>(nullptr), 0, 2);
   return close(r2[0], r[0]) && close(r2[1], r[1]) &&
     close(z2[0], z[0]) && close(z2[1], z[1]) &&
     close(u2[0], u[0]) && close(u2[1], u[1]) &&
@@ -54,18 +54,18 @@ static_assert(check_pcg_kernels(), "PCG kernels must work in constant expression
 
 TEST(FmrCalcPCG, InitialResidualLoads) {
   const double f[] = {1.0, 2.0, 3.0};
-  const fmr::BCList<double> loads{fmr::BCMap<double>{{0, 4.0}, {2, -1.0}}};
-  const fmr::BCList<double> empty;
+  const fmr::calc::BCList<double, fmr::Local_int> loads{fmr::calc::BCMap<double, fmr::Local_int>{{0, 4.0}, {2, -1.0}}};
+  const fmr::calc::BCList<double, fmr::Local_int> empty;
   double ref[3] = {};
   double variant[3] = {};
-  fmr::calc::pcg_kern_init_a(ref, f, &loads, 3);
-  fmr::calc::pcg_kern_init_a_1(variant, f, &loads, 2, 3);
+  fmr::calc::pcg_kern_init_a(ref, f, &loads, static_cast<fmr::Local_int>(3));
+  fmr::calc::pcg_kern_init_a_1(variant, f, &loads, static_cast<fmr::Local_int>(2), static_cast<fmr::Local_int>(3));
   EXPECT_DOUBLE_EQ(ref[0], 3.0);
   EXPECT_DOUBLE_EQ(ref[1], -2.0);
   EXPECT_DOUBLE_EQ(ref[2], -4.0);
   for (int i = 0; i < 3; ++i) EXPECT_DOUBLE_EQ(variant[i], ref[i]);
-  fmr::calc::pcg_kern_init_a_ref(ref, f, &empty, 3);
-  fmr::calc::pcg_kern_init_a_1(variant, f, &empty, 0, 3);
+  fmr::calc::pcg_kern_init_a_ref(ref, f, &empty, static_cast<fmr::Local_int>(3));
+  fmr::calc::pcg_kern_init_a_1(variant, f, &empty, static_cast<fmr::Local_int>(0), static_cast<fmr::Local_int>(3));
   for (int i = 0; i < 3; ++i) {
     EXPECT_DOUBLE_EQ(ref[i], -f[i]);
     EXPECT_DOUBLE_EQ(variant[i], ref[i]);

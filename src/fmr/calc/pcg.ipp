@@ -4,7 +4,7 @@
 namespace fmr { namespace calc {
 //
 template <typename F> inline static constexpr
-void pcg_kern_init_a_ref (F* r, const F* f, const fmr::BCList<F>* load_bc,
+void pcg_kern_init_a_ref (F* r, const F* f, const fmr::calc::BCList<F>* load_bc,
   const fmr::Local_int dofs_n) noexcept {
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
     r[i] = -f[i];
@@ -15,7 +15,7 @@ void pcg_kern_init_a_ref (F* r, const F* f, const fmr::BCList<F>* load_bc,
   }
 }
 template <typename F> inline static constexpr
-void pcg_kern_init_a_1 (F* r, const F* f, const fmr::BCList<F>* load_bc,
+void pcg_kern_init_a_1 (F* r, const F* f, const fmr::calc::BCList<F>* load_bc,
   const fmr::Local_int bc_n, const fmr::Local_int dofs_n) noexcept {
   for (fmr::Local_int i = 0; i < dofs_n; ++i) {
     r[i] = -f[i];

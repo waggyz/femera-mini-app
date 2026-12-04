@@ -2,6 +2,7 @@
 #define FMR_HAS_CALC_PCG_HPP
 
 #include "../fmr.hpp"
+#include "BCs.hpp"
 
 namespace fmr { namespace calc {
 // General kernels return the most performant implementation available.
@@ -25,10 +26,10 @@ namespace fmr { namespace calc {
 // This still requires pcg_kern_iter_gh defined above for dispatch.
 //
 template <typename F=fmr::Phys_float> inline static constexpr
-void pcg_kern_init_a_ref (F* r, const F* f, const fmr::BCList<F>* load_bc,
+void pcg_kern_init_a_ref (F* r, const F* f, const fmr::calc::BCList<F>* load_bc,
   const fmr::Local_int dofs_n) noexcept;
 template <typename F=fmr::Phys_float> inline static constexpr
-void pcg_kern_init_a_1 (F* r, const F* f, const fmr::BCList<F>* load_bc,
+void pcg_kern_init_a_1 (F* r, const F* f, const fmr::calc::BCList<F>* load_bc,
   const fmr::Local_int bc_n, const fmr::Local_int dofs_n) noexcept;
 template <typename F=fmr::Phys_float, typename G> inline static constexpr
 void pcg_kern_init_b_ref (F* p, const G* Minv, const F* r,
@@ -75,7 +76,7 @@ F pcg_kern_i_ref (const F zeta) noexcept;
 // The cde and gh kernels combine their respective iteration steps.
 //
 template <typename F=fmr::Phys_float> inline static constexpr
-void pcg_kern_init_a (F* r, const F* f, const fmr::BCList<F>* load_bc,
+void pcg_kern_init_a (F* r, const F* f, const fmr::calc::BCList<F>* load_bc,
   const fmr::Local_int dofs_n) noexcept {
   pcg_kern_init_a_ref(r, f, load_bc, dofs_n);
 }
