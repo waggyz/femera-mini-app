@@ -75,7 +75,7 @@ fmr::Exit_int main (int argc, char** argv) {
   // 1: apply end displacement (only)
   // 2: apply end force (only),
   // 3: apply symmetric end displacements (exact at half iters)
-  //    tip_u = end_load * bars_len / (bars_area * mtrl_modx)
+  //    tip_u = end_load * bars_len / (bars_area * mtrl_yngs)
   // 4: pin both ends, apply a displacement near the middle
   // 5: pin both ends, apply a force near the middle
   //
@@ -91,7 +91,7 @@ fmr::Exit_int main (int argc, char** argv) {
   const fmr::Phys_float end_load = 1e3;// 1 kN tension
   //
   const fmr::Phys_float bars_area = 0.010 * 0.010;// 1cm x 1cm cross section
-  const fmr::Phys_float mtrl_modx = 200e9;// GPa (steel, elastic modulus)
+  const fmr::Phys_float mtrl_yngs = 200e9;// GPa (steel, elastic modulus)
 #if 0
   const fmr::Phys_float mtrl_thco = 50.0;// W/(m*K) (steel, thermal conductivity)
   const fmr::Phys_float mtrl_thex = 11e-6;// 1/C (steel, thermal expansion)
@@ -163,49 +163,47 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
   //
   static constexpr fmr::Local_int mtrl_prop_n = 1;
   const std::valarray<fmr::Phys_float>
-  mtrl_prop(fmr::Phys_float(mtrl_modx * bars_area), mtrl_prop_n);// N
+  mtrl_prop(fmr::Phys_float(mtrl_yngs * bars_area), mtrl_prop_n);// N
   //
   // Boundary conditions ------------------------------------------------------
   fmr::calc::BCList<fmr::Phys_float, fmr::Local_int> part_disp_bc;
   fmr::calc::BCList<fmr::Phys_float, fmr::Local_int> part_load_bc;
-  {// Scope boundary condition maps. These sort and dedupe BCs.
-    fmr::calc::BCMap<fmr::Phys_float, fmr::Local_int> map_disp_bc;
-    fmr::calc::BCMap<fmr::Phys_float, fmr::Local_int> map_load_bc;
+  //
+FMR_WARN_INLINE_OFF
+  {// Scope boundary condition objects. These sort and dedupe BCs.
+    fmr::calc::BCs<fmr::Phys_float, fmr::Local_int> disp_bc;
+    fmr::calc::BCs<fmr::Phys_float, fmr::Local_int> load_bc;
     //
-    map_disp_bc[0] = fmr::Phys_float(0.0);// Fix left end.
+    disp_bc.set_bc(0, 0.0);// Fix left end.
     //
     switch (load_case) {
       case 0: break;
-      case 1: map_disp_bc[part_dofs_n - 1] = fmr::Phys_float(end_disp);
+      case 1: disp_bc.set_bc(part_dofs_n - 1, end_disp);
       break;
-      case 2: map_load_bc[part_dofs_n - 1] = fmr::Phys_float(end_load);
+      case 2: load_bc.set_bc(part_dofs_n - 1, end_load);
       break;
       case 3: {
-        map_disp_bc[0              ] = fmr::Phys_float(-end_disp);//overwrite
-        map_disp_bc[part_dofs_n - 1] = fmr::Phys_float( end_disp);
+        disp_bc.set_bc(0, -end_disp);//overwrite
+        disp_bc.set_bc(part_dofs_n - 1, end_disp);
       break;
       }
       case 4: {
-        map_disp_bc[part_dofs_n - 1] = fmr::Phys_float(0.0);
-        map_disp_bc[part_dofs_n / 2] = fmr::Phys_float(end_disp);
+        disp_bc.set_bc(part_dofs_n - 1, 0.0);
+        disp_bc.set_bc(part_dofs_n / 2, end_disp);
       break;
       }
       case 5: {
-        map_disp_bc[part_dofs_n - 1] = fmr::Phys_float(0.0);
-        map_load_bc[part_dofs_n / 2] = fmr::Phys_float(end_load);
+        disp_bc.set_bc(part_dofs_n - 1, 0.0);
+        load_bc.set_bc(part_dofs_n / 2, end_load);
       break;
       }
       default: break;
     }
-    //auto est_disp = fmr::Phys_float(end_disp);
-    //if (math::abs(est_disp) < fmr::Phys_float(1e-12)) {
-    //  est_disp = end_load / mtrl_prop[0];
-   // }
-FMR_WARN_INLINE_OFF
-    part_disp_bc = fmr::calc::BCList<fmr::Phys_float>(map_disp_bc);
-    part_load_bc = fmr::calc::BCList<fmr::Phys_float>(map_load_bc);
+    part_disp_bc = disp_bc.get_bc_list();
+    part_load_bc = load_bc.get_bc_list();
   }
 FMR_WARN_INLINE_ON
+// ----------------------------------------------------------------------------
   // These are kept for correctness check after solve.
   auto part_f = &data_f[0];
   auto part_u = &data_u[0];
@@ -250,7 +248,6 @@ FMR_WARN_INLINE_ON
 #if 0
     printf("elems: %u, elem_jacd_size: %u\n", part_elem_n, elem_jacd_size);
 #endif
-    //
     auto part_jacs_dets = std::valarray<fmr::Phys_float>
       (std::size_t(part_elem_n * elem_jacd_size));
     //
@@ -578,12 +575,12 @@ FMR_WARN_INLINE_ON
     case 1: {// 1cm end displacement
       const auto chck = fmr::Phys_float(i)
          * end_disp / fmr::Phys_float(part_node_n - 1);
-      //const fmr::Phys_float tip_u = end_disp * bars_len / (bars_area * mtrl_modx);
+      //const fmr::Phys_float tip_u = end_disp * bars_len / (bars_area * mtrl_yngs);
       ok += std::abs(part_u[i] - chck) < numtol * end_disp;
       break;
     }
     case 2: {// 1 kN end load. (1e3)
-      const auto chck = end_load / (mtrl_modx * bars_area) * bars_len;
+      const auto chck = end_load / (mtrl_yngs * bars_area) * bars_len;
       ok += std::abs(part_u[i]
       - chck * (fmr::Phys_float(i) / fmr::Phys_float(part_node_n - 1)))
       < numtol;
