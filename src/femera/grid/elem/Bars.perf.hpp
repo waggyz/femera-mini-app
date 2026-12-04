@@ -281,14 +281,15 @@ public:
   //  data_load_bc (),
   // Non-constexpr scalars
   node_ndof (),
-  part_d (),
+//  part_d (),//TODO REMOVE
   // Byte and FLOP counts
   init_flop(0),
   iter_flop(0),
   data_size(0),
   byte_size(0)
   {}//end constructor (ctor) --------------------------------------------------
-  using TileBar1 = femera::grid::tile::Tile<T, P>;
+  using MeshTile = femera::grid::tile::Tile<T, P>;
+  //
   std::size_t exit() {
     // Placeholder implementation for cleanup.
     return sizeof(MeshPhys);
@@ -297,13 +298,13 @@ public:
     return node_ndof;
   }
   fmr::Local_int get_part_node_n() const {
-    return TileBar1::get_part_node_n (&this->grid_size[0]);
+    return MeshTile::get_part_node_n (&this->grid_size[0]);
   }
   fmr::Local_int get_part_elem_n() const {
-    return TileBar1::get_part_elem_n (&this->grid_size[0]);
+    return MeshTile::get_part_elem_n (&this->grid_size[0]);
   }
   fmr::Local_int get_part_dofs_n() const {
-    return TileBar1::get_part_node_n (&this->grid_size[0]) * node_ndof;
+    return MeshTile::get_part_node_n (&this->grid_size[0]) * node_ndof;
   }
   std::size_t get_data_size() const { return data_size;}// in use
   std::size_t get_byte_size() const { return byte_size;}// allocated
@@ -329,12 +330,13 @@ private:// ====================================================================
 //  BCList part_disp_bc;//TODO small class to handle BCList, BCMap, set_*_bc,...
 //  BCList data_load_bc;
   //
-  fmr::Dim_int node_ndof;
-  fmr::Dim_int part_d;// Containing spatial dimension
+  fmr::Dim_int node_ndof;//TODO remove?
+//  fmr::Dim_int part_d;//TODO REMOVE// Containing spatial dimension
+  static constexpr fmr::Dim_int part_d = MeshTile::get_tile_d();
   //
-  static constexpr fmr::Dim_int tile_d = TileBar1::get_tile_d();// Dimension of the tile mesh, tile_dims <= part_d
-  static constexpr fmr::Dim_int elem_d = TileBar1::get_elem_d();// Dimension of the element elem_dims <= tile_d
-  static constexpr fmr::Dim_int elem_intp_n = 1;
+  static constexpr fmr::Dim_int tile_d = MeshTile::get_tile_d();// Dimension of the tile mesh, tile_dims <= part_d
+  static constexpr fmr::Dim_int tile_elem_d = MeshTile::get_elem_d();// Dimension of the element elem_dims <= tile_d
+  static constexpr fmr::Dim_int elem_intp_n = fmr::Dim_int(P);// default
   //
   fmr::Global_int init_flop;
   fmr::Global_int iter_flop;
@@ -353,8 +355,8 @@ private:// ====================================================================
   const fmr::Local_int part_node_n = get_part_node_n();
 //  const fmr::Local_int part_dofs_n = get_part_dofs_n();
   const fmr::Local_int part_elem_n = get_part_elem_n();
-  static constexpr fmr::Local_int elem_node_n = TileBar1::get_elem_node_n();
-  fmr::Local_int elem_jacs_dets_size = TileBar1::get_elem_jacs_dets_size();
+  static constexpr fmr::Local_int elem_node_n = MeshTile::get_elem_node_n();
+  fmr::Local_int elem_jacs_dets_size = MeshTile::get_elem_jacs_dets_size();
   //
   std::size_t byte = 0;// bytes used: size()
   std::size_t size = 0;// bytes allocated: sizeof (approximate)
@@ -365,8 +367,9 @@ private:// ====================================================================
     constexpr fmr::Local_int dofs_n = 1;
     constexpr fmr::Local_int prop_n = 1;
     const fmr::Local_int elem_n = part_elem_n;
+    const auto elem_d = tile_elem_d;
     //
-    // Source-level arithmetic; inverse counts assume nonsingular Jacobians.
+    // Source-level arithmetic
     init_flop = 0;
     init_flop += intp_n * (P == 1 ? 0 : P == 2 ? 6 : 25);// get_poly_grad_node
     init_flop += elem_d;// tile_size
@@ -406,11 +409,11 @@ private:// ====================================================================
     if (elem_intp_wgts.size() != elem_intp_n) {
       elem_intp_wgts.resize(elem_intp_n);
     }
-    if (elem_intp_coor.size() != elem_intp_n * elem_d) {
-      elem_intp_coor.resize(elem_intp_n * elem_d);
+    if (elem_intp_coor.size() != elem_intp_n * tile_elem_d) {
+      elem_intp_coor.resize(elem_intp_n * tile_elem_d);
     }
-    if (elem_grad.size() != elem_intp_n * elem_node_n * elem_d) {
-      elem_grad.resize(elem_intp_n * elem_node_n * elem_d);
+    if (elem_grad.size() != elem_intp_n * elem_node_n * tile_elem_d) {
+      elem_grad.resize(elem_intp_n * elem_node_n * tile_elem_d);
     }
   }
   byte += part_node_conn.size() * sizeof (fmr::Local_int);
@@ -459,7 +462,6 @@ std::size_t init (const fmr::Dim_int ndof, const fmr::Local_int nprop,
     const bool do_size_data=true
   ) {
   // These are needed to resize arrays.
-  part_d = 1;//TODO arg to pass in?
   node_ndof = ndof;
   if (gsize != nullptr) {for (int i = 0; i < 3; ++i) {grid_size[i] = gsize[i];}}
   if (ysize != nullptr) {for (int i = 0; i < 3; ++i) {phys_size[i] = ysize[i];}}
@@ -470,7 +472,7 @@ std::size_t init (const fmr::Dim_int ndof, const fmr::Local_int nprop,
   elem_intp_coor = F(0.5);
   elem_intp_wgts = F(1.0);
   Elem<Bars, P, F>::get_poly_grad_node(&elem_grad[0], &elem_intp_coor[0],
-    TileBar1::get_elem_node_n(), elem_intp_n);// ??? FLOP
+    MeshTile::get_elem_node_n(), elem_intp_n);// ??? FLOP
   const F tile_size[3] = {phys_size[0] / F(grid_size[0]), F(0), F(0)};// 1 FLOP
   //
   fmr::Local_int bad_jac_n = 0;
@@ -482,7 +484,7 @@ std::size_t init (const fmr::Dim_int ndof, const fmr::Local_int nprop,
        uint(grid_size[0]), uint(part_d), part_jacs_dets.size());
 #endif
       // Get node coordinates (temporarily).
-      TileBar1::get_part_mesh (// returns halo_elem_n, ???FLOP
+      MeshTile::get_part_mesh (// returns halo_elem_n, ???FLOP
         &part_node_conn[0], &part_node_coor[0],//NOTE elems halo sorted, nodes not.
         &tile_size[0],
         &grid_size[0],
@@ -517,7 +519,7 @@ std::size_t init (const fmr::Dim_int ndof, const fmr::Local_int nprop,
       "Swapped first half of element connectivity");
 #endif
 FMR_WARN_INLINE_OFF
-const auto this_elem_n = TileBar1::get_part_elem_n (&grid_size[0]);
+const auto this_elem_n = MeshTile::get_part_elem_n (&grid_size[0]);
     bad_jac_n += femera::grid::test::calc_bars_invt_dets<1>( &part_jacs_dets[0],
       &part_node_coor[0], &part_node_conn[0], this_elem_n, part_d);// ??? FLOP
 FMR_WARN_INLINE_ON
@@ -544,29 +546,36 @@ FMR_WARN_INLINE_ON
   }//end init_mesh
 
 public://TODO move back up later **********************************************
-  //TODO variations on init and get_part_fofu wit and without
+  //TODO variations on init and get_tens_FofU with and without
   //     unstructured node_coor & jinv_dets overhead for testing.
-bool get_part_fofu (F* part_f, const F* part_u,
-  const fmr::Local_int elem_mod=std::numeric_limits<fmr::Local_int>::max())
+  //TODO dofs_n arg for other (non-elasticity) phys?
+  //TODO member variable for intp_n?
+//bool get_part_FofU (F* part_f, const F* part_u, fmr::Dim_int dofs_n)
+//constexpr// noinline
+bool get_tens_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
+  const fmr::Local_int intp_n = elem_intp_n// constexpr default
+  )
+  //const fmr::Local_int elem_mod=std::numeric_limits<fmr::Local_int>::max())
   noexcept {
-  // Get the response (forward pass) for  any given u.
-  if (!part_f || !part_u) {return false;}// Caller checks bounds.
+  // Get response (forward pass) for  any given u.
+  if (!part_f || !part_u  || intp_n < 1) {return false;}// Caller checks bounds.
   //
-  static constexpr auto dofs_n = TileBar1::get_elem_d ();//TODO refactor for constexpr DOF.
-  // This is for elasticity, with elem_d dof/node.
+  constexpr auto conn_n     = MeshTile::get_elem_node_n ();
+  constexpr auto elem_d     = MeshTile::get_elem_d ();
+  constexpr auto grad_size  = MeshTile::get_elem_shpg_size ();
+//  constexpr auto elem_jacd_size  = MeshTile::get_elem_jacs_dets_size ();
   //
-  static constexpr auto conn_n         = TileBar1::get_elem_node_n ();
-  static constexpr auto this_elem_d    = TileBar1::get_elem_d ();
-  static constexpr auto grad_size      = TileBar1::get_elem_shpg_size ();
-  static constexpr auto jacd_size      = TileBar1::get_elem_jacs_dets_size ();
+  constexpr auto dofs_n     = MeshTile::get_elem_d ();// elasticity
   //
-  const auto this_part_d    = part_d;
-  static constexpr fmr::Local_int this_intp_n    = elem_intp_n;
-  const auto this_elem_n    = TileBar1::get_part_elem_n (&grid_size[0]);
-  const auto halo_elem_n    = TileBar1::get_halo_elem_n (&grid_size[0]);
-  const auto halo_node_n    = TileBar1::get_halo_node_n (&grid_size[0]);
-  const auto part_dofs_n
-  = TileBar1::get_part_node_n (&grid_size[0]) * dofs_n;
+  constexpr fmr::Dim_int jacd_size = elem_d * elem_d + 1;
+  constexpr fmr::Dim_int elem_jacd_n = 1;// only 1 for simplex elem
+  constexpr fmr::Dim_int elem_jacd_size = elem_jacd_n * jacd_size;
+//  constexpr auto jacd_size_each    = elem_d * elem_d + 1;
+//  const auto elem_jacd_size        = jacd_size_each * 1;// only 1 for simplex elem
+  const auto this_elem_n           = MeshTile::get_part_elem_n (&grid_size[0]);
+  const auto halo_elem_n           = MeshTile::get_halo_elem_n (&grid_size[0]);
+  const auto halo_node_n           = MeshTile::get_halo_node_n (&grid_size[0]);
+  const auto part_dofs_n  = dofs_n * MeshTile::get_part_node_n (&grid_size[0]);
   //
   // Constant arrays to copy in. (Drop the valarray overhead.)
   const auto this_jacd      = &part_jacs_dets[0];
@@ -574,25 +583,21 @@ bool get_part_fofu (F* part_f, const F* part_u,
   const auto this_prop      = &part_mtrl_prop[0];
   //
   F grad [grad_size];
-  for (fmr::Local_int i = 0; i < grad_size; ++i) {
-    grad[i] = elem_grad[i];
-  }
+  for (fmr::Local_int i = 0; i < grad_size; ++i) {grad[i] = elem_grad[i];}
   fmr::Local_int conn[conn_n];
   F uval[conn_n * dofs_n];
   F fval[conn_n * dofs_n];
-  F jval[10];
-  F G[9];// max buffer size needed (single physics)
-  F HS[9];// reused for:  H[9]; S[9];
+  F jval[jacd_size];// 10 max for 3D
+  F G[conn_n * elem_d];
+  F HS[elem_d * dofs_n];// reused for:  H[9]; S[9]; 9 max for 3D, size 12 for AVX
   // Zero part_f to accumulate sums.
-  // part_fofu_kern_f0_ref
-  for(fmr::Local_int i = 0; i < part_dofs_n; ++i) {
-    part_f[i] = F(0.0);
-  }
+  // part_FofU_kern_F0_ref
+  for(fmr::Local_int i = 0; i < part_dofs_n; ++i) {part_f[i] = F(0.0);}
   // Element loop =========================================================
   for (fmr::Local_int elem_i = 0; elem_i < this_elem_n; ++elem_i) {
     // Mesh -------------------------------------------------------------------
     //for (fmr::Local_int elem_i = 0; elem_i < halo_elem_n; ++elem_i) {
-    // part_fofu_kern_conn_ref
+    // part_FofU_kern_conn_ref
     for (fmr::Local_int i = 0; i < conn_n; ++i) {// Copy to conn buffer.
       conn[i] = part_node_conn[elem_i * conn_n + i];
     }
@@ -602,95 +607,101 @@ bool get_part_fofu (F* part_f, const F* part_u,
         "%4u conn %u %u", elem_i, conn[0], conn[1]);
     }
 #endif
-    // part_fofu_kern_gath_u_ref
+    // part_FofU_kern_gath_u_ref
     for (fmr::Local_int i = 0; i < conn_n; ++i) {
       for (fmr::Local_int d = 0; d < dofs_n; ++d) {// Gather to uval buffer.
         uval[i * dofs_n + d] = part_u[conn[i] * dofs_n + d];
       }
     }
     // Only one constant geometric Jacobian & determinant for each
-    // Bars, Tris, Tets element, regardless of the integration point count.
-    // part_fofu_kern_jacd_ref
-    for (fmr::Local_int i = 0; i < jacd_size; ++i) {
-      jval[i] = this_jacd[elem_i % elem_mod * elem_intp_n * jacd_size + i];
-    }
-    const auto this_det = jval[this_part_d * this_elem_d ];// last value
+    // Bars, Tris, Tets element, regardless of the integration point count,
+    // so elem_jacd_size = jacd_size
+    // part_FofU_kern_jacd_ref
+    for (fmr::Local_int i = 0; i < elem_jacd_size; ++i) {
+      jval[i] = this_jacd[elem_i * elem_jacd_size + i];
+    }//NOTE Hoisted out of integration point loop since constant for Bars elements.
+    const auto this_det = jval[jacd_size - 1];// last value
 #if 0
     {
       mini->data->send (fmr::log, "iter", "jacd", "elem",
         "%4u %e %e", elem_i, jval[0], this_det);
     }
 #endif
-    // part_fofu_kern_f0_ref
-    for (fmr::Local_int i = 0; i < conn_n * dofs_n; ++i) {
-      fval[i] = F(0.0); }
+    // part_FofU_kern_F0_ref
+    for (fmr::Local_int i = 0; i < conn_n * dofs_n; ++i) {fval[i] = F(0.0);}
     //
-      // G = Jinv * grad, H =  G * u, S = E * H, f = G^T * S.
-    for (fmr::Local_int ip = 0; ip < this_intp_n; ++ip) {
+    // G = Jinv * grad, H =  G * u, S = E * H, f = G^T * S.
+    for (fmr::Local_int ip = 0; ip < intp_n; ++ip) {
       //
-    fmr::fems::elem::part_fofu_kern_G// G = Jinv * grad
-      (&G[0], &jval[0], &grad[ip * grad_size], this_elem_d, dofs_n, conn_n);
+#if 0
+      fmr::fems::elem::part_FofU_kern_GH(&G[0], &HS[0],
+        &jval[0], &grad[ip * grad_size], &uval[0], elem_d, dofs_n, conn_n);
+#else
+      // Faster for Bar1
+      fmr::fems::elem::part_FofU_kern_G// G = Jinv * grad
+        (&G[0], &jval[0], &grad[ip * grad_size], elem_d, dofs_n, conn_n);
       // H = G * u (strain, potential field strength)
-      fmr::fems::elem::part_fofu_kern_H(&HS[0], &G[0], &uval[0],
-        dofs_n, conn_n, this_elem_d);
+      fmr::fems::elem::part_FofU_kern_H(&HS[0], &G[0], &uval[0],
+        dofs_n, conn_n, elem_d);
+#endif
       // Phys -----------------------------------------------------------------
       // S = k * H (stress, flux density)
 #if 0
       //TODO UMAT equivalent goes here, returns sigma (S) from epsilon (H)
       /// mtrl_kern_sigk_ref
-      for (fmr::Local_int i = 0; i < this_elem_d * this_elem_d; ++i) {
-        S[i] = this_prop[0] * H[i];// part_fofu_kern_S_ref
+      for (fmr::Local_int i = 0; i < elem_d * elem_d; ++i) {
+        S[i] = this_prop[0] * H[i];// part_FofU_kern_S_ref
       }
       // mtrl_mtrl_kern_sigdV_pois_1d_ref
       const auto dV = intp_wgts[ip] * this_det;// intp_n *1 FLOP
-      for (fmr::Local_int i=0; i<(this_elem_d*this_elem_d); ++i) {
-        S[i]*= dV;// part_fofu_kern_SdV_ref
+      for (fmr::Local_int i=0; i<(elem_d*elem_d); ++i) {
+        S[i]*= dV;// part_FofU_kern_SdV_ref
       }
 #else
       //TODO UMAT equivalent, returns H with dV already applied
       // mtrl_kern_sigkdV_ref
       const auto kdV = this_prop[0] * intp_wgts[ip] * this_det;// intp_n *2 FLOP
       //  S = k * H * dF (merged)
-      for (fmr::Local_int i=0; i<(this_elem_d*this_elem_d); ++i) {
+      for (fmr::Local_int i=0; i<(elem_d*dofs_n); ++i) {
         //S[i] = this_prop[0] * H[i] * dV;// apply dV where appropriate.
         HS[i] *=  kdV;// reuse buffer
       }
 #endif
       // Mesh -----------------------------------------------------------------
       // f = GT * S [* dV, optional possibility]
-      fmr::fems::elem::part_fofu_kern_f(&fval[0], &G[0], &HS[0],
-        conn_n, dofs_n, this_elem_d);
-      }// end this_intp_n loop
-      // part_fofu_kern_scat_fsum_ref
-      for (fmr::Local_int i = 0; i < conn_n; ++i) {// Scatter to part_f.
-        for (fmr::Local_int d = 0; d < dofs_n; ++d) {
-          part_f[conn[i] * dofs_n + d] += fval[i * dofs_n + d];
+      fmr::fems::elem::part_FofU_kern_F(&fval[0], &G[0], &HS[0],
+        conn_n, elem_d, dofs_n);
+    }// end intp_n loop
+    // part_FofU_kern_scat_fsum_ref
+    for (fmr::Local_int i = 0; i < conn_n; ++i) {// Scatter to part_f.
+      for (fmr::Local_int d = 0; d < dofs_n; ++d) {
+        part_f[conn[i] * dofs_n + d] += fval[i * dofs_n + d];
+      }
+    }
+   if (elem_i == halo_elem_n - 1) {//TODO Synchronize halo nodes.
+     for (fmr::Local_int h = 0; h < halo_node_n; ++h) {
+#ifdef DEBUG_PRINT
+      const auto //TODO Move halo_node_list to init OR renumber nodes.
+      n = MeshTile::get_halo_node(h, &grid_size[0]);
+      if (this_iter < 5) {
+        if (this_iter == 0) {
+          mini->data->send (fmr::log, "sync", "halo", "node",
+            "%4u f: %+0.2e u: %+0.2e (elem %u done)",
+            n, part_f[n * dofs_n], part_u[n * dofs_n], elem_i);
+        } else {
+          mini->data->send (fmr::log, "sync", "halo", "node",
+            "%4u f: %+0.2e p: %+0.2e (elem %u done)",
+            n, part_f[n * dofs_n], part_p[n * dofs_n], elem_i);
         }
       }
-    if (elem_i == halo_elem_n - 1) {//TODO Synchronize halo nodes.
-      for (fmr::Local_int h = 0; h < halo_node_n; ++h) {
-#ifdef DEBUG_PRINT
-        const auto //TODO Move halo_node_list to init OR renumber nodes.
-        n = TileBar1::get_halo_node(h, &grid_size[0]);
-        if (this_iter < 5) {
-          if (this_iter == 0) {
-            mini->data->send (fmr::log, "sync", "halo", "node",
-              "%4u f: %+0.2e u: %+0.2e (elem %u done)",
-              n, part_f[n * dofs_n], part_u[n * dofs_n], elem_i);
-          } else {
-            mini->data->send (fmr::log, "sync", "halo", "node",
-              "%4u f: %+0.2e p: %+0.2e (elem %u done)",
-              n, part_f[n * dofs_n], part_p[n * dofs_n], elem_i);
-          }
-        }
 #else
-//        TileBar1::get_halo_node(h, &grid_size[0]);
+//    MeshTile::get_halo_node(h, &grid_size[0]);
 #endif
       }
     }//end if (elem_i == halo_elem_n - 1)
   }//end elem loop
   return true;
-}
+}// end get_tens_FofU
 //
 };//end class MeshPhys
 //

@@ -14,7 +14,7 @@ auto  mini = fmr::new_jobs ();
 This prototype can be the basis for three modules.
 
 - Data: an FE mesh generator that provides a structured mesh (Tile) in
-  unstructured format (node_conn, node_coor) for dependency-free self tests.
+  unstructured format (node_conn, node_coor) for dependency-free self-tests.
 - Part: a partition Mesh + Phys + Solv module that handles the finite element
   analysis for unstructured Free mesh partitions
 - Part: a partition Mesh + Phys + Solv module that handles the finite element
@@ -27,8 +27,7 @@ Tile<Bar5> (P1, P2, P3) also provide 2D finite element triangle mesh nodes.
 inline void send_perf_results (std::string label, fmr::Enum_int load_case,
 fmr::perf::Meter <fmr::Perf_int, fmr::Perf_float>& perf,
 fmr::Perf_float this_time,
-fmr::Local_int iter_count, uint test_count)  {
-  //
+fmr::Local_int iter_count, uint test_count) {
   mini->data->send (fmr::out, "Bar1", "PCGs", label.c_str(),
     "%s +%s=%s/%s, case: %u",
     fmr::form::unit_si (perf.get_busy_s (), "s").c_str(),
@@ -79,13 +78,26 @@ fmr::Exit_int main (int argc, char** argv) {
   // 4: pin both ends, apply a displacement near the middle
   // 5: pin both ends, apply a force near the middle
   //
+  const int init_case = 0;// initial displacement (u0)
+  // 0: all zeros
+  // 1: constant displacement
+  // 2: linear displacement (constant strain)
+  // 3: quadratic displacement (something different)
+  // 4: random displacements
+  // Negative cases (-1,-2,-3) are sign-reversed displacements.
+  //
   const fmr::Phys_float end_disp = 0.001;// 1 mm
   const fmr::Phys_float end_load = 1e3;// 1 kN tension
   //
   const fmr::Phys_float bars_area = 0.010 * 0.010;// 1cm x 1cm cross section
-  const fmr::Phys_float mtrl_modx = 200e9;// GPa (steel)
-  //
-  const fmr::Local_int elem_intp_n = 1;//TODO 0 for default?
+  const fmr::Phys_float mtrl_modx = 200e9;// GPa (steel, elastic modulus)
+#if 0
+  const fmr::Phys_float mtrl_thco = 50.0;// W/(m*K) (steel, thermal conductivity)
+  const fmr::Phys_float mtrl_thex = 11e-6;// 1/C (steel, thermal expansion)
+  const fmr::Phys_float mtrl_thel = 0.28e-11;// m2/N (steel, thermoelastic)
+  const fmr::Phys_float mtrl_dens = 7850.0;// kg/m3 (steel, density)
+#endif
+  const fmr::Local_int elem_intp_n = 1;//TODO 0 for default: P?
   //
   // Set solver parameters. ---------------------------------------------------
   const fmr::Phys_float abs_tol = 1e-6;// absolute tolerance squared
@@ -108,10 +120,11 @@ fmr::Exit_int main (int argc, char** argv) {
   using femera::grid::tile::Tile;
   using femera::grid::tile::Bar1;
   //
-  static constexpr fmr::Dim_int part_d = 1;
-  static constexpr fmr::Dim_int part_elem_p = 1;//NOTE higher-order Bars don't work.
+  static constexpr fmr::Dim_int part_elem_p = 1;//NOTE higher-order Bars no worky
   using TileBar1 = Tile<Bar1, part_elem_p>;
   // --------------------------------------------------------------------------
+  static constexpr auto part_d = TileBar1::get_tile_d ();
+  //
   std::valarray<fmr::Local_int> data_elem_dims(3);
   data_elem_dims[0] = do_elem_n; data_elem_dims[1] = 0; data_elem_dims[2] = 0;
   std::valarray<fmr::Geom_float> phys_size(3);
@@ -142,11 +155,10 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
   // Initialize physics -------------------------------------------------------
   static constexpr fmr::Local_int node_dofs_n = part_d;// elasticity
   const fmr::Local_int part_dofs_n = part_node_n * node_dofs_n;
-  const fmr::Local_int part_dofs_max = part_node_n * node_dofs_n;
+  const fmr::Local_int part_dofs_max = part_node_max * node_dofs_n;
   //TODO size to max, subsequently only zero to current size if needed
-  auto data_f = std::valarray<fmr::Phys_float>(part_dofs_n);// Zeroed in iter.
+  auto data_f = std::valarray<fmr::Phys_float>(part_dofs_max);// Zeroed in iter.
   auto data_u = std::valarray<fmr::Phys_float>(fmr::Phys_float(0.0), part_dofs_max);
-  //TODO init part_u to constant strain (potential field strength).
   //
   static constexpr fmr::Local_int mtrl_prop_n = 1;
   const std::valarray<fmr::Phys_float>
@@ -184,6 +196,10 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
       }
       default: break;
     }
+    //auto est_disp = fmr::Phys_float(end_disp);
+    //if (math::abs(est_disp) < fmr::Phys_float(1e-12)) {
+    //  est_disp = end_load / mtrl_prop[0];
+   // }
 FMR_WARN_INLINE_OFF
     part_disp_bc = fmr::BCList<fmr::Phys_float>(map_disp_bc);
     part_load_bc = fmr::BCList<fmr::Phys_float>(map_load_bc);
@@ -382,7 +398,57 @@ FMR_WARN_INLINE_ON
       init_res2 = std::numeric_limits<fmr::Phys_float>::max();
       iter_res2 = init_res2;
       iter_rel2 = init_res2;
-      data_u = 0.0;// data_f = 0.0;
+      //data_u = 0.0;// data_f = 0.0;
+      switch (init_case) {
+        case -3:// quadratic displacement
+          for (fmr::Local_int i = 0; i < part_dofs_n; ++i) {
+            data_u[i] = -fmr::Phys_float(end_disp)
+            * fmr::Phys_float(i) * fmr::Phys_float(i)
+            / (fmr::Phys_float(part_dofs_n - 1) * fmr::Phys_float(part_dofs_n - 1));
+          }
+          break;
+      case -2:// linear
+        for (fmr::Local_int i = 0; i < part_dofs_n; ++i) {
+          data_u[i] = -fmr::Phys_float(end_disp)
+          * fmr::Phys_float(i) / fmr::Phys_float(part_dofs_n - 1);
+        }
+        break;
+    case -1: 
+      for (fmr::Local_int i = 0; i < part_dofs_n; ++i) {
+        data_u[i] = -fmr::Phys_float(end_disp);
+      }
+      break;
+    case 0:
+      data_u = 0.0;
+    break;// zero displacement
+    case 1:// constant
+      for (fmr::Local_int i = 0; i < part_dofs_n; ++i) {
+        data_u[i] = fmr::Phys_float(end_disp);
+      }
+      break;
+      case 2:// linear: constant strain (potential field strength).
+        for (fmr::Local_int i = 0; i < part_dofs_n; ++i) {
+          data_u[i] = fmr::Phys_float(end_disp)
+          * fmr::Phys_float(i) / fmr::Phys_float(part_dofs_n - 1);
+        }
+        break;
+        case 3:// quadratic displacement
+          for (fmr::Local_int i = 0; i < part_dofs_n; ++i) {
+            data_u[i] = fmr::Phys_float(end_disp)
+            * fmr::Phys_float(i) * fmr::Phys_float(i)
+            / (fmr::Phys_float(part_dofs_n - 1) * fmr::Phys_float(part_dofs_n - 1));
+          }
+        break;
+        case 4:// random displacements
+          for (fmr::Local_int i = 0; i < part_dofs_n; ++i) {
+            data_u[i] = (fmr::Phys_float(rand()) / fmr::Phys_float(RAND_MAX) - 0.5)
+            * 2.0 * fmr::Phys_float(end_disp);
+          }
+        break;
+    default:
+      data_u = 0.0;
+    break;
+    }
       femera::grid::test::set_bcs(&part_u[0], part_disp_bc);
       //
       data_byte_size = phsh.init(node_dofs_n, mtrl_prop_n,
@@ -395,8 +461,8 @@ FMR_WARN_INLINE_ON
       const auto this_dofs_n = part_node_n * node_dofs_n;
         //
         time_iter.add_idle_time_now();// busy time ----------------------------
-        iter_res2 = phsh.get_part_fofu (&part_f[0],
-          (this_iter == 0 ? &part_u[0] : slvr.ptr_p()), elem_mod);
+        iter_res2 = phsh.get_tens_FofU (&part_f[0],
+          (this_iter == 0 ? &part_u[0] : slvr.ptr_p()));
         //if (init_res2 < abs_tol2) {++this_iter; break;}
         init_res2 = (this_iter == 0) ? iter_res2 : init_res2;
         //time_iter.add_busy_time_now();

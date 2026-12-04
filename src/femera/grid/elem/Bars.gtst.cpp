@@ -94,7 +94,7 @@ static void check_bar_prototype_case (
   mesh.init_phys(1, &ea);
   mesh.init_mesh(1, initial_dims, initial_size);
   mesh.init_mesh(1, dims, size);
-  ASSERT_TRUE(mesh.get_part_fofu(f, u));
+  ASSERT_TRUE(mesh.get_tens_FofU(f, u));
   const double end_force = ea * elem_n * end_disp / size[0];
   EXPECT_NEAR(f[dofs_n - 2], -end_force, 1e-8);
   EXPECT_NEAR(f[dofs_n - 1], end_force, 1e-8);
@@ -106,7 +106,7 @@ static void check_bar_prototype_case (
 
   double res2 = initial_res2;
   for (fmr::Local_int i = 0; i < dofs_n && res2 > 1e-12; ++i) {
-    ASSERT_TRUE(mesh.get_part_fofu(f, solver.ptr_p()));
+    ASSERT_TRUE(mesh.get_tens_FofU(f, solver.ptr_p()));
     res2 = solver.iter(f, u, minv, dofs_n);
   }
   EXPECT_LE(res2, 1e-12);
@@ -147,7 +147,7 @@ TEST( GridElemBars, PrototypeResponseFlopCount ){
 
   test::MeshPhys<tile::Bar1, 2, double> quadratic;
   quadratic.init_mesh(1, one_elem, size);
-  EXPECT_EQ(quadratic.get_iter_flop(), 24u);
+  EXPECT_EQ(quadratic.get_iter_flop(), 45u);
 }
 
 TEST( GridElemBars, PrototypeInitFlopCount ){
@@ -162,11 +162,11 @@ TEST( GridElemBars, PrototypeInitFlopCount ){
 
   test::MeshPhys<tile::Bar1, 2, double> quadratic;
   quadratic.init_mesh(1, one_elem, size);
-  EXPECT_EQ(quadratic.get_init_flop(), 42u);
+  EXPECT_EQ(quadratic.get_init_flop(), 48u);
 
   test::MeshPhys<tile::Bar1, 3, double> cubic;
   cubic.init_mesh(1, one_elem, size);
-  EXPECT_EQ(cubic.get_init_flop(), 71u);
+  EXPECT_EQ(cubic.get_init_flop(), 121u);
 }
 
 TEST( GridElemBars, PrototypeSolverFlopCount ){
