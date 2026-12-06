@@ -37,6 +37,7 @@ namespace femera {
     class File;                        // public interface for data handling
     class Logs; class Dlim; class Text;// Femera data handling
     class Bank;// class View;          // View here or as a CRTP base? 
+    class Tile;
     class Cgns; class Gmsh; class Pets;// data handling libraries
     class Moab;
 } }//end femera::data:: namespace

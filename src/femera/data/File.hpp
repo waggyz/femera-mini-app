@@ -14,7 +14,7 @@
 namespace femera { namespace data {
   class File;// Derive as a CRTP concrete class from Data.
   class File final: public Data <File> { friend class Data;// interface to Data classes
-  // handles Bank, Dlim, Logs, Text internal;
+  // handles Bank, Dlim, Logs, Text, Tile internal;
   // and CGNS, Gmsh, Moab, Pets external data handlers.
   // Bank : Vals : Bulk : hierarchy handles internal data (RRAM) organization.
   // - Vals are thread-local.
@@ -27,17 +27,25 @@ namespace femera { namespace data {
     bool did_logs_init () noexcept;// true if first Logs initialized ok
     fmr::Dim_int get_verb () noexcept;// gets logs verbosity
     fmr::Dim_int set_verb (fmr::Dim_int) noexcept;// sets logs verbosity
-    bool in_filesystem (const std::string& path);// Check if file or folder exists.
     //
-    bool can_send (fmr::Data_name_t);
+    fmr::Dim_int get (const fmr::Data_item) noexcept;
+    fmr::Dim_int set (const fmr::Data_item, fmr::Dim_int) noexcept;
+    //i.e., Data_item::Logs_verb
+    //
+    bool in_filesystem (const fmr::File_name_t& path);// Check if file or folder exists.
+    //
+    bool can_send (const fmr::Data_name_t&);
     // send (..) methods append data and return bytes sent
     template <typename ...Args>
     fmr::Global_int send (const fmr::Data_name_t&,// fmr::Data_type::Logs_line
-      css& lab1, css& lab2, css& lab3, css& form, Args...);
+      const css& lab1, const css& lab2, const css& lab3, const css& form, Args...);
     //
     fmr::Global_int send (const fmr::Data_name_t&,// fmr::Data_type::Text_line
-      css& text) noexcept;
+      const css& text) noexcept;
 #if 0
+    
+    bool open (const fmr::File_name_t path) noexcept;
+    //
     std::size_t make (const fmr::Data_name_t, ...);// new_data () <-- BETTER!
     std::size_t init (const fmr::Data_name_t, ...);// ini_data ()
     std::size_t read (const fmr::Data_name_t, ...);// get_data ()
@@ -47,11 +55,11 @@ namespace femera { namespace data {
 #endif
 #if 0
     template <typename D>
-    fmr::Global_int send (const fmr::Data_type, const D data)
+    std::size_t fmr::Global_int send (const fmr::Data_type, const D data)
     noexcept;// Data_type provides typeof the data expected for send (for cast?).
     template <typename V>
-    fmr::Global_int send (const fmr::Data_name_t&,// fmr::Data_type::Text_line
-      fmr::Global_int size)// use for new array in, e.g.,  databank
+    std::size_t fmr::Global_int send (const fmr::Data_name_t&,// fmr::Data_type::Text_line
+      std::size_t size)// use for new array in, e.g.,  databank
     noexcept;
 #endif
   public:

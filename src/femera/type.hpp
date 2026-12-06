@@ -25,6 +25,7 @@ namespace femera {
     Nvid,                        // Proc type: NVIDIA GPU handler
 //#endif
     File, Logs, Dlim, Text, Bank,// Data types
+    Tile,
 //#ifdef FMR_HAS_CGNS
     Cgns,                        // Data type: CGNS file handler
 //#endif

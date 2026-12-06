@@ -5,6 +5,10 @@
 
 #include "Bank.hpp"
 
+// Consider adding these when needed, rather than at startup?
+#include "Tile.hpp"
+//#include "Ptch.hpp"
+
 #ifdef FMR_HAS_CGNS
 #include "Cgns.hpp"
 #endif
@@ -57,6 +61,7 @@ namespace femera {
     this->add_task (Data<data::Logs>::new_task (this->get_core()));
     this->add_task (Data<data::Text>::new_task (this->get_core()));
     this->add_task (Data<data::Dlim>::new_task (this->get_core()));
+    this->add_task (Data<data::Tile>::new_task (this->get_core()));
 #ifdef FMR_HAS_CGNS
     this->add_task (Data<data::Cgns>::new_task (this->get_core()));
 #endif
@@ -75,7 +80,7 @@ namespace femera {
     struct stat buffer;
     return (stat(path.c_str(), &buffer) == 0); 
   }
-  bool data::File::can_send (fmr::Data_name_t data_name){
+  bool data::File::can_send (const fmr::Data_name_t& data_name){
     const auto L = cast_via_work<data::Logs> (this->get_task (Task_type::Logs));
     return (L == nullptr) ? false : L->can_send (data_name);
   }
