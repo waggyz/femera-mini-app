@@ -19,23 +19,24 @@ namespace femera { namespace data {
   // Bank : Vals : Bulk : hierarchy handles internal data (RRAM) organization.
   // - Vals are thread-local.
   // - Bulk are low-level allocators.
-    private:
+  private:
     using css = const std::string;// for convenience
   public:
+    bool in_filesystem (const fmr::File_name_t& path);// Check if file/folder exists.
     //
     //TODO replace following with generics: bool did_init(fmr::Logs)
     bool did_logs_init () noexcept;// true if first Logs initialized ok
     fmr::Dim_int get_verb () noexcept;// gets logs verbosity
     fmr::Dim_int set_verb (fmr::Dim_int) noexcept;// sets logs verbosity
-    //
-    fmr::Dim_int get (const fmr::Data_item) noexcept;
-    fmr::Dim_int set (const fmr::Data_item, fmr::Dim_int) noexcept;
-    //i.e., Data_item::Logs_verb
-    //
-    bool in_filesystem (const fmr::File_name_t& path);// Check if file or folder exists.
+    // Replace above with:
+    //e.g., Task_type::Logs, Data_item::Verbosity, ...
+    fmr::Dim_int get (const femera::Task_type, const fmr::Data_item) noexcept;
+    fmr::Dim_int set (const femera::Task_type,
+      const fmr::Data_item, fmr::Dim_int) noexcept;
     //
     bool can_send (const fmr::Data_name_t&);
     // send (..) methods append data and return bytes sent
+    // Task_type and Data_item are implied by Data_name_t:
     template <typename ...Args>
     fmr::Global_int send (const fmr::Data_name_t&,// fmr::Data_type::Logs_line
       const css& lab1, const css& lab2, const css& lab3, const css& form, Args...);

@@ -5,7 +5,6 @@
 
 #include "Bank.hpp"
 
-// Consider adding these when needed, rather than at startup?
 #include "Tile.hpp"
 //#include "Ptch.hpp"
 
@@ -61,6 +60,9 @@ namespace femera {
     this->add_task (Data<data::Logs>::new_task (this->get_core()));
     this->add_task (Data<data::Text>::new_task (this->get_core()));
     this->add_task (Data<data::Dlim>::new_task (this->get_core()));
+    // Consider adding Tile, Ptch when needed, rather than at startup?
+    //TODO one per thread for thread-local data providers like Tile?
+    //  OR does Tile only work with external date, i.e., static constexpr methods?
     this->add_task (Data<data::Tile>::new_task (this->get_core()));
 #ifdef FMR_HAS_CGNS
     this->add_task (Data<data::Cgns>::new_task (this->get_core()));
