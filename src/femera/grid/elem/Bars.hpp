@@ -17,6 +17,7 @@ private:// Everything is private, accessible through the Elem interface.
   //NOTE same as fmr::math::Poly::Serendipity for this element.
   //
   static constexpr fmr::Dim_int   elem_d = 1;
+  static constexpr fmr::Dim_int   reference_coor_d = 1;
   //
   static constexpr fmr::Local_int vert_n = 2;
   static constexpr fmr::Local_int edge_n = 1;
@@ -38,43 +39,9 @@ private:// Everything is private, accessible through the Elem interface.
   static constexpr fmr::Local_int* quad_vert_conn = nullptr;
   //
   template <typename F> static constexpr
-  F vert_coor [vert_n * 3u]// vert major, dims minor (transposed coor_vert)
-    = {           // vertex                      //
-    F(0.0), F(0.0), F(0.0),// 0       0-------1           //
-    F(1.0), F(0.0), F(0.0) // 1                  o--x     //
-  };
+  F vert_coor [vert_n] = {F(0.0), F(1.0)};
   template <typename F> static constexpr
-  F coor_vert [vert_n * 3u]// dims major, vert minor (transposed vert_coor)
-    = {
-    F(0.0), F(1.0),
-    F(0.0), F(0.0),
-    F(0.0), F(0.0)
-  };
-  /* node_coor_p1 same as vert_coor
-  fmr::Geom_float node_coor_p2 [(vert_n+1) * sims_d]// transposed coor_node_p2
-    = {           // node                        //
-    0.0, 0.0, 0.0,// 0       0---2---1           // starts with p1 vert_coor
-    0.5, 0.0, 0.0 // 1                  o--x     //
-    1.0, 0.0, 0.0 // 2
-    edge node 1: x = 0.5*vert0 + 0.5*vert1
-    //                  or node 2 = 0.5*vert0 + 0.5*vert1
-    // Follow bars_vert_conn for edge node placement.
-  };
-  fmr::Geom_float node_coor_p3 [(vert_n+2) * sims_d]// transposed coor_node_p3
-  #define F13 F(1.0)/F(3)
-  #define F23 F(2.0)/F(3)
-    = {           // node                        //
-    0.0, 0.0, 0.0,// 0      0--3--1--2           //
-    F13, 0.0, 0.0 // 1                  o--x     //
-    F23, 0.0, 0.0 // 2
-    1.0, 0.0, 0.0 // 3
-    edge node 1: x = F23*vert0 + F13*vert1
-    edge node 2: x = F13*vert0 + F23*vert1
-    // Follow bars_vert_conn for edge node placement,
-    // then, follow tris_vert_conn and quad_vert_conn for face node placement.
-    #undef F13
-    #undef F23
-  }; */
+  F coor_vert [vert_n] = {F(0.0), F(1.0)};
   // Methods ==================================================================
   //
 };//end struct Bars

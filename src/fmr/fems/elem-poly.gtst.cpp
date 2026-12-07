@@ -228,6 +228,7 @@ void check_elem_dispatch_jacobians() {
   using E = femera::grid::elem::Elem<T,Order,double>;
   constexpr auto n = E::get_node_n();
   constexpr auto dim = E::get_elem_d();
+  constexpr auto coordinate_dim = dim == 1 ? 1 : 3;
   const double points[2][3] = {{0.13,0.21,0.17}, {0.4,0.1,0.2}};
   double packed[std::size_t(2*dim)] = {};
   for (int p=0; p<2; ++p) for (fmr::Dim_int d=0; d<dim; ++d)
@@ -238,12 +239,12 @@ void check_elem_dispatch_jacobians() {
   ASSERT_TRUE(E::get_elem_node_coor(coords));
   E::get_poly_node_grad(grad,packed,n,2);
   E::get_poly_grad_node(transposed,packed,n,2);
-  fmr::fems::elem::elem_jacs_node_coor_ref(jac,coords,grad,2,n,3,dim);
-  fmr::fems::elem::elem_jacs_node_coor_a(jac_t,coords,transposed,2,n,3,dim);
-  for (int p=0; p<2; ++p) for (int i=0; i<3; ++i)
+  fmr::fems::elem::elem_jacs_node_coor_ref(jac,coords,grad,2,n,coordinate_dim,dim);
+  fmr::fems::elem::elem_jacs_node_coor_a(jac_t,coords,transposed,2,n,coordinate_dim,dim);
+  for (int p=0; p<2; ++p) for (int i=0; i<coordinate_dim; ++i)
     for (fmr::Dim_int j=0; j<dim; ++j) {
-      EXPECT_NEAR(jac[p*3*dim+i*dim+j],i==int(j) ? 1.0 : 0.0,1e-12);
-      EXPECT_NEAR(jac_t[p*3*dim+i*dim+j],i==int(j) ? 1.0 : 0.0,1e-12);
+      EXPECT_NEAR(jac[p*coordinate_dim*dim+i*dim+j],i==int(j) ? 1.0 : 0.0,1e-12);
+      EXPECT_NEAR(jac_t[p*coordinate_dim*dim+i*dim+j],i==int(j) ? 1.0 : 0.0,1e-12);
     }
 }
 

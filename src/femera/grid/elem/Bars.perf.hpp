@@ -457,8 +457,7 @@ std::size_t init (const fmr::Dim_int ndof, const fmr::Local_int nprop,
       MeshTile::get_part_mesh (// returns halo_elem_n, ???FLOP
         &part_node_conn[0], &part_node_coor[0],//NOTE elems halo sorted, nodes not.
         &tile_size[0],
-        &grid_size[0],
-        part_d
+        &grid_size[0]
       );
 #ifdef DEBUG_PRINT
       for (fmr::Local_int el=0; el<part_elem_n; ++el) {

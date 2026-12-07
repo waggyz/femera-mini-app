@@ -66,7 +66,7 @@ private:
   */
   static constexpr fmr::Local_int calc_tile_part_node_n (
     const fmr::Dim_int elem_p, const fmr::Local_int* part_elem_dims)
-  noexcept{ return part_elem_dims[0] * elem_p  + 1;
+  noexcept{ return part_elem_dims[0] ? part_elem_dims[0] * elem_p + 1 : 0;
   }
   static constexpr bool calc_tile_vert_conn (fmr::Local_int conn[2],
     fmr::Local_int tile_i, const fmr::Local_int* part_size,
@@ -82,18 +82,18 @@ private:
   //
   // Vertex coordinates -------------------------------------------------------
   template <typename F=fmr::Geom_float>
-  static constexpr bool calc_tile_vert_coor (F coor[3],
+  static constexpr bool calc_tile_vert_coor (F coor[1],
     fmr::Local_int vert_i, fmr::Local_int vert_n,
-    const F tile_size[3], const F part_orig[3]) noexcept;
+    const F tile_size[1], const F part_orig[1]) noexcept;
   //
   template <typename F=fmr::Geom_float>
-  static constexpr bool calc_tile_elem_vert_coor (F coor[6],
+  static constexpr bool calc_tile_elem_vert_coor (F coor[2],
     fmr::Local_int elem_i, fmr::Local_int elem_n,
-    const F tile_size[3], const F part_orig[3]) noexcept;
+    const F tile_size[1], const F part_orig[1]) noexcept;
   template <typename F=fmr::Geom_float>
-  static constexpr bool calc_tile_elem_coor_vert (F coor[6],
+  static constexpr bool calc_tile_elem_coor_vert (F coor[2],
     fmr::Local_int elem_i, fmr::Local_int elem_n,
-    const F tile_size[3], const F part_orig[3]) noexcept;
+    const F tile_size[1], const F part_orig[1]) noexcept;
   //
   // Node coordinates ---------------------------------------------------------
   template <typename F=fmr::Geom_float>
@@ -101,7 +101,7 @@ private:
     const fmr::Local_int node_i,
     const fmr::Dim_int elem_p,
     const fmr::Local_int* part_elem_dims,
-    const F tile_size[3], const F part_orig[3]
+    const F tile_size[1], const F part_orig[1]
   ) noexcept;
   //
   // Halo operations ----------------------------------------------------------

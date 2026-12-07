@@ -35,33 +35,33 @@ constexpr bool Ipn1::calc_tile_part_node_coor(F* coor,
     const fmr::Local_int node_i,
     const fmr::Dim_int elem_p,
     const fmr::Local_int* part_elem_dims,
-    const F tile_size[3],
-    const F part_orig[3]
+    const F tile_size[1],
+    const F part_orig[1]
   ) noexcept{
     return Bar1::calc_tile_part_node_coor(
       coor, node_i, elem_p, part_elem_dims, tile_size, part_orig);
   }
   template <typename F>
-  constexpr bool Ipn1::calc_tile_vert_coor(F coor[3],
+  constexpr bool Ipn1::calc_tile_vert_coor(F coor[1],
     const fmr::Local_int vert_i, const fmr::Local_int vert_n,
-    const F tile_size[3], const F part_orig[3])
+    const F tile_size[1], const F part_orig[1])
     noexcept{
     return Bar1::calc_tile_vert_coor(coor, vert_i, vert_n, tile_size, part_orig);
   }
   template <typename F>
-constexpr bool Ipn1::calc_tile_elem_vert_coor(//x1,y1,z1, x2,y2,z2
-    F vert_coor[6],// size: vert_n * sims_d
+constexpr bool Ipn1::calc_tile_elem_vert_coor(
+    F vert_coor[2],
     const fmr::Local_int elem_i, const fmr::Local_int elem_n,
-    const F tile_size[3], const F part_orig[3])// origin should default to {0.0,0.0,0.0}
+    const F tile_size[1], const F part_orig[1])
     noexcept{
       return Bar1::calc_tile_elem_vert_coor(
         vert_coor, elem_i, elem_n, tile_size, part_orig);
     }
   template <typename F>
-  constexpr bool Ipn1::calc_tile_elem_coor_vert(//x1,x2, y1,y2, z1, z2
-    F vert_coor[6],// size: vert_n * sims_d
+  constexpr bool Ipn1::calc_tile_elem_coor_vert(
+    F vert_coor[2],
     const fmr::Local_int elem_i, const fmr::Local_int elem_n,
-    const F tile_size[3], const F part_orig[3])// origin should default to {0.0,0.0,0.0}
+    const F tile_size[1], const F part_orig[1])
     noexcept{
       return Bar1::calc_tile_elem_coor_vert(
         vert_coor, elem_i, elem_n, tile_size, part_orig);

@@ -36,7 +36,7 @@ class Elem {//TODO consider pulling P out of the template parameters.
 
   Reference dimensions are defined by derived topologies. Physical coordinate
   dimensions are supplied by the geometry mapping and need not equal them;
-  canonical reference-coordinate arrays currently store three components.
+  Bars stores one reference component; other topologies are not yet migrated.
   
   Members are constexpr so that everything is kept thread-local to the instance
   that created it; constexpr methods are implicitly inline.
@@ -66,14 +66,17 @@ class Elem {//TODO consider pulling P out of the template parameters.
   // Array constexpr pointers =================================================
   //
   // Natural element coordinates
-  // Node coordinates use three components; supplied vertex coordinates do too.
+  // Bars uses one component per input vertex and output node; other topologies
+  // currently use three. Higher-order nodes are derived from vertices.
   static constexpr bool get_elem_node_coor (F* node_coor,
     const F* vert_coor) noexcept {
-    return calc_elem_node_coor(node_coor, vert_coor, 3);
+    return calc_elem_node_coor(node_coor, vert_coor,
+      node_coor_stride<T>(0), node_coor_stride<T>(0));
   }
   static constexpr bool get_elem_node_coor (F* node_coor) noexcept {
     return calc_elem_node_coor(node_coor,
-      vert_coor_ptr<T>(decltype(has_fixed_coor<T>(0)){}), coor_stride<T>(0));
+      vert_coor_ptr<T>(decltype(has_fixed_coor<T>(0)){}), coor_stride<T>(0),
+      node_coor_stride<T>(0));
   }
   //
   // Vertex arrays use the topology's stored coordinate stride.
@@ -105,7 +108,8 @@ class Elem {//TODO consider pulling P out of the template parameters.
     const F* node_coor, const fmr::Dim_int dims=3) noexcept;
 #endif
   static constexpr F get_delt_qual (
-    const F* node_coor, const fmr::Dim_int dims=3, const bool is_squared=false)
+    const F* node_coor, const fmr::Dim_int dims=node_coor_stride<T>(0),
+    const bool is_squared=false)
   noexcept;
   // Shape function and gradients =============================================
   static constexpr// zero if nothing (edge, face, volume) to integrate over
@@ -191,11 +195,21 @@ class Elem {//TODO consider pulling P out of the template parameters.
     return &U::coor_vert[0];
   }
   template <class U> static constexpr
-  auto coor_stride (int) noexcept -> decltype(U::sims_d) { return U::sims_d; }
+  auto coor_stride (int) noexcept -> decltype(U::reference_coor_d) {
+    return U::reference_coor_d;
+  }
+  template <class U> static constexpr
+  auto coor_stride (long) noexcept -> decltype(U::sims_d) { return U::sims_d; }
   template <class U> static constexpr
   fmr::Dim_int coor_stride (...) noexcept { return 3; }
-  static constexpr bool calc_elem_node_coor
-    (F* node_coor, const F* vert_coor, fmr::Dim_int stride) noexcept;
+  template <class U> static constexpr
+  auto node_coor_stride (int) noexcept -> decltype(U::reference_coor_d) {
+    return U::reference_coor_d;
+  }
+  template <class U> static constexpr
+  fmr::Dim_int node_coor_stride (...) noexcept { return 3; }
+  static constexpr bool calc_elem_node_coor (F* node_coor, const F* vert_coor,
+    fmr::Dim_int input_stride, fmr::Dim_int output_stride) noexcept;
   //
  };//end Elem
   namespace detail {

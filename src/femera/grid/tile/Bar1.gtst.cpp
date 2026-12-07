@@ -282,13 +282,14 @@ TEST( GridTileBar1, TileNodeConnectivity ){
 }
 
 template <fmr::Dim_int P, typename F>
-void check_bar_mesh (const F* orig_coor, const fmr::Dim_int part_d) {
+void check_bar_mesh (const F* orig_coor) {
   constexpr Tile<Bar1, P, F> tile;
   const fmr::Local_int dims[3] = {4, 1, 1};
-  const F tile_size[3] = {F(6), F(3), F(-3)};
+  const F tile_size[1] = {F(6)};
   fmr::Local_int conn[4u * (P + 1u)] = {};
-  F coor[(4u * P + 1u) * 3u] = {};
-  EXPECT_EQ( tile.get_part_mesh (conn, coor, tile_size, dims, part_d, orig_coor), 2 );
+  F coor[4u * P + 2u] = {};
+  coor[4u * P + 1u] = F(99);
+  EXPECT_EQ( tile.get_part_mesh (conn, coor, tile_size, dims, orig_coor), 2 );
   const fmr::Local_int sorted_elems[4] = {0, 3, 1, 2};
   for (fmr::Local_int el = 0; el < 4; ++el) {
     EXPECT_EQ( conn[el * (P + 1)], sorted_elems[el] * P );
@@ -298,21 +299,61 @@ void check_bar_mesh (const F* orig_coor, const fmr::Dim_int part_d) {
     }
   }
   for (fmr::Local_int n = 0; n < 4 * P + 1; ++n) {
-    for (fmr::Dim_int d = 0; d < part_d; ++d) {
-      const F expected = (orig_coor ? orig_coor[d] : F(0))
-        + F(n) * tile_size[d] / F(P);
-      EXPECT_NEAR( coor[n * part_d + d], expected, 1e-5 );
-    }
+    const F expected = (orig_coor ? orig_coor[0] : F(0))
+      + F(n) * tile_size[0] / F(P);
+    EXPECT_NEAR( coor[n], expected, 1e-5 );
   }
+  EXPECT_EQ(coor[4u * P + 1u], F(99));
 }
 
 TEST( GridTileBar1, WholeMesh ){
-  const double origin[3] = {1.0, -2.0, 4.0};
-  check_bar_mesh<1> (origin, 1);
-  check_bar_mesh<2> (origin, 3);
-  check_bar_mesh<3> (origin, 1);
-  check_bar_mesh<3> (origin, 3);
-  check_bar_mesh<3, float> (nullptr, 3);
+  const double origin[1] = {1.0};
+  check_bar_mesh<1> (origin);
+  check_bar_mesh<2> (origin);
+  check_bar_mesh<3> (origin);
+  check_bar_mesh<3, float> (nullptr);
+}
+
+TEST( GridTileBar1, EmptyAndSmallPartitions ){
+  using Mesh = Tile<Bar1, 2>;
+  const double size[] = {-2.0};
+  const double origin[] = {3.0};
+  for (fmr::Local_int count = 0; count <= 4; ++count) {
+    const fmr::Local_int dims[] = {count};
+    const auto halos = count < 2 ? count : 2;
+    EXPECT_EQ(Mesh::get_part_elem_n(dims), count);
+    EXPECT_EQ(Mesh::get_part_node_n(dims), count ? 2 * count + 1 : 0);
+    EXPECT_EQ(Mesh::get_halo_elem_n(dims), halos);
+    EXPECT_EQ(Mesh::get_halo_node_n(dims), count ? 2 : 0);
+    fmr::Local_int conn[14] = {};
+    double nodes[10] = {};
+    double vertices[6] = {};
+    conn[3 * count] = 77;
+    const auto node_count = count ? 2 * count + 1 : 0;
+    const auto vert_count = count ? count + 1 : 0;
+    nodes[node_count] = 77;
+    vertices[vert_count] = 77;
+    EXPECT_EQ(Mesh::get_part_mesh(conn, nodes, size, dims, origin), halos);
+    EXPECT_EQ(Mesh::get_part_vert_coor(vertices, size, dims, origin), halos);
+    EXPECT_EQ(conn[3 * count], 77);
+    EXPECT_DOUBLE_EQ(nodes[node_count], 77);
+    EXPECT_DOUBLE_EQ(vertices[vert_count], 77);
+    for (fmr::Local_int n = 0; n < node_count; ++n)
+      EXPECT_DOUBLE_EQ(nodes[n], 3.0 - n);
+    for (fmr::Local_int v = 0; v < vert_count; ++v)
+      EXPECT_DOUBLE_EQ(vertices[v], 3.0 - 2.0 * v);
+    if (count) {
+      EXPECT_EQ(Mesh::get_halo_node(0, dims), 0);
+      EXPECT_EQ(Mesh::get_halo_node(1, dims), node_count - 1);
+    }
+    for (fmr::Local_int i = 0; i < count; ++i) {
+      const auto element = i == 0 ? 0 : (i == 1 ? count - 1 : i - 1);
+      EXPECT_EQ(Mesh::get_halo_sort_elem(i, dims), element);
+      EXPECT_EQ(conn[3 * i], 2 * element);
+      EXPECT_EQ(conn[3 * i + 1], 2 * element + 2);
+      EXPECT_EQ(conn[3 * i + 2], 2 * element + 1);
+    }
+  }
 }
 
 TEST( GridTileBar1, WholeMeshDefaultOrigin ){
@@ -322,15 +363,13 @@ TEST( GridTileBar1, WholeMeshDefaultOrigin ){
   fmr::Local_int conn[6] = {};
   double coor[15] = {};
 
-  EXPECT_EQ( tile.get_part_mesh (conn, coor, tile_size, dims, 3), 2 );
+  EXPECT_EQ( tile.get_part_mesh (conn, coor, tile_size, dims), 2 );
   const fmr::Local_int expected_conn[6] = {0, 2, 1, 2, 4, 3};
   for (fmr::Local_int i = 0; i < 6; ++i) {
     EXPECT_EQ( conn[i], expected_conn[i] );
   }
   for (fmr::Local_int n = 0; n < 5; ++n) {
-    for (fmr::Dim_int d = 0; d < 3; ++d) {
-      EXPECT_DOUBLE_EQ( coor[n * 3 + d], double(n) * tile_size[d] / 2.0 );
-    }
+    EXPECT_DOUBLE_EQ( coor[n], double(n) * tile_size[0] / 2.0 );
   }
 }
 
@@ -346,23 +385,21 @@ TEST( GridTileBar1, WholeMeshParts ){
   double vert_coor[15] = {};
 
   EXPECT_EQ( tile.get_part_elem_conn (conn, dims), 2 );
-  EXPECT_EQ( tile.get_part_node_coor (
-    node_coor, tile_size, dims, 3, origin), 2 );
+  EXPECT_EQ( tile.get_part_nodes_coor (
+    node_coor, tile_size, dims, origin), 2 );
   EXPECT_EQ( tile.get_part_vert_coor (
-    vert_coor, tile_size, dims, 3, origin), 2 );
+    vert_coor, tile_size, dims, origin), 2 );
   EXPECT_EQ( tile.get_part_mesh (
-    mesh_conn, mesh_node_coor, tile_size, dims, 3, origin), 2 );
+    mesh_conn, mesh_node_coor, tile_size, dims, origin), 2 );
 
   for (fmr::Local_int i = 0; i < 12; ++i) {
     EXPECT_EQ( conn[i], mesh_conn[i] );
   }
-  for (fmr::Local_int i = 0; i < 27; ++i) {
+  for (fmr::Local_int i = 0; i < 9; ++i) {
     EXPECT_DOUBLE_EQ( node_coor[i], mesh_node_coor[i] );
   }
   for (fmr::Local_int v = 0; v < 5; ++v) {
-    for (fmr::Dim_int d = 0; d < 3; ++d) {
-      EXPECT_DOUBLE_EQ( vert_coor[v * 3 + d], origin[d] + v * tile_size[d] );
-    }
+    EXPECT_DOUBLE_EQ( vert_coor[v], origin[0] + v * tile_size[0] );
   }
 }
 
@@ -385,12 +422,8 @@ TEST( GridTileBar1, TileVertexCoordinates ){
 
   EXPECT_TRUE( bar1.get_tile_vert_coor(coor, 0, vert_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( coor[0], 0.0 );
-  EXPECT_DOUBLE_EQ( coor[1], 0.0 );
-  EXPECT_DOUBLE_EQ( coor[2], 0.0 );
   EXPECT_TRUE( bar1.get_tile_vert_coor(coor, 2, vert_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( coor[0], 2.0 );
-  EXPECT_DOUBLE_EQ( coor[1], 2.0 );
-  EXPECT_DOUBLE_EQ( coor[2], 2.0 );
   EXPECT_FALSE( bar1.get_tile_vert_coor(coor, 3, vert_n, elem_size, part_orig) );
 }
 
@@ -403,12 +436,8 @@ TEST( GridTileBar1, MoreTileVertexCoordinates ){
 
   EXPECT_TRUE( bar1.get_tile_vert_coor(coor, 0, vert_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( coor[0], 0.0 );
-  EXPECT_DOUBLE_EQ( coor[1], 0.0 );
-  EXPECT_DOUBLE_EQ( coor[2], 0.0 );
   EXPECT_TRUE( bar1.get_tile_vert_coor(coor, 2, vert_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( coor[0], 2.0 );
-  EXPECT_DOUBLE_EQ( coor[1], 4.0 );
-  EXPECT_DOUBLE_EQ( coor[2], 6.0 );
   EXPECT_FALSE( bar1.get_tile_vert_coor(coor, 3, vert_n, elem_size, part_orig) );
 }
 TEST( GridTileBar1, TileNodeCountAndCoordinates ){
@@ -426,27 +455,19 @@ TEST( GridTileBar1, TileNodeCountAndCoordinates ){
   //
   EXPECT_TRUE( bar1_p1.get_part_node_coor(coor, 0, part_elem_dims, elem_size) );
   EXPECT_DOUBLE_EQ( coor[0], 0.0 );// default origin
-  EXPECT_DOUBLE_EQ( coor[1], 0.0 );
-  EXPECT_DOUBLE_EQ( coor[2], 0.0 );
 
   EXPECT_TRUE( bar1_p1.get_part_node_coor(coor, 2, part_elem_dims, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( coor[0], 2.0 );
-  EXPECT_DOUBLE_EQ( coor[1], 3.0 );
-  EXPECT_DOUBLE_EQ( coor[2], 4.0 );
   EXPECT_TRUE( bar1_p1.get_part_node_coor(coor, 3, part_elem_dims, elem_size, part_orig) );
   EXPECT_FALSE( bar1_p1.get_part_node_coor(coor, 4, part_elem_dims, elem_size, part_orig) );
 
   EXPECT_TRUE( bar1_p2.get_part_node_coor(coor, 2, part_elem_dims, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( coor[0], 1.0 );
-  EXPECT_DOUBLE_EQ( coor[1], 2.0 );
-  EXPECT_DOUBLE_EQ( coor[2], 3.0 );
   EXPECT_TRUE( bar1_p2.get_part_node_coor(coor, 3, part_elem_dims, elem_size, part_orig) );
   EXPECT_FALSE( bar1_p2.get_part_node_coor(coor, 7, part_elem_dims, elem_size, part_orig) );
 
   EXPECT_TRUE( bar1_p3.get_part_node_coor(coor, 2, part_elem_dims, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( coor[0], 2.0/3.0 );
-  EXPECT_DOUBLE_EQ( coor[1], 1.0 + 2.0/3.0 );
-  EXPECT_DOUBLE_EQ( coor[2], 2.0 + 2.0/3.0 );
   EXPECT_TRUE( bar1_p3.get_part_node_coor(coor, 9, part_elem_dims, elem_size, part_orig) );
   EXPECT_FALSE( bar1_p3.get_part_node_coor(coor, 10, part_elem_dims, elem_size, part_orig) );
 }
@@ -460,18 +481,10 @@ TEST( GridTileBar1, TileElementVertexCoordinatesAOS ){
   // 2 vertices per element, 3 coordinates each
   EXPECT_TRUE( bar1.get_elem_vert_coor(vert_coor, 0, elem_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( vert_coor[0], 0.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[1], 0.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[2], 0.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[3], 1.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[4], 1.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[5], 1.0 );
+  EXPECT_DOUBLE_EQ( vert_coor[1], 1.0 );
   EXPECT_TRUE( bar1.get_elem_vert_coor(vert_coor, 1, elem_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( vert_coor[0], 1.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[1], 1.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[2], 1.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[3], 2.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[4], 2.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[5], 2.0 );
+  EXPECT_DOUBLE_EQ( vert_coor[1], 2.0 );
   EXPECT_FALSE( bar1.get_elem_vert_coor(vert_coor, 2, elem_n, elem_size, part_orig) );
 }
 
@@ -485,17 +498,9 @@ TEST( GridTileBar1, TileElementVertexCoordinatesSOA ){
   EXPECT_TRUE( bar1.get_elem_coor_vert(vert_coor, 0, elem_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( vert_coor[0], 0.0 );
   EXPECT_DOUBLE_EQ( vert_coor[1], 1.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[2], 0.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[3], 1.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[4], 0.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[5], 1.0 );
   EXPECT_TRUE( bar1.get_elem_coor_vert(vert_coor, 1, elem_n, elem_size, part_orig) );
   EXPECT_DOUBLE_EQ( vert_coor[0], 1.0 );
   EXPECT_DOUBLE_EQ( vert_coor[1], 2.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[2], 1.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[3], 2.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[4], 1.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[5], 2.0 );
   EXPECT_FALSE( bar1.get_elem_coor_vert(vert_coor, 2, elem_n, elem_size, part_orig) );
 }
 // Check halo nodes and elements for the Bar1 tile
@@ -525,20 +530,20 @@ TEST( GridTileBar1, TileElementEdgeDeltaQuality){
   fmr::Geom_float vert_coor[bar1.get_elem_n () * 2 * 3];
   // 2 vertices per element, 3 coordinates each
   EXPECT_TRUE( bar1.get_elem_vert_coor(vert_coor, 0, elem_n, elem_size, part_orig) );
-  const double delt_qual = bars.get_delt_qual(vert_coor, 3);
-  EXPECT_GT( delt_qual, 1.0 );
+  const double delt_qual = bars.get_delt_qual(vert_coor, 1);
+  EXPECT_DOUBLE_EQ( delt_qual, 1.0 );
   //
   const fmr::Geom_float tiny_size[3] = {1e-6, 0.0,0.0};
   const fmr::Local_int tiny_n = 1000000;
   EXPECT_TRUE( bar1.get_elem_vert_coor(vert_coor, 0, tiny_n, tiny_size, part_orig) );
-  const double tiny_delt_qual = bars.get_delt_qual(vert_coor, 3);
+  const double tiny_delt_qual = bars.get_delt_qual(vert_coor, 1);
   EXPECT_GT( tiny_delt_qual, 0.0 );
   // Loop through elements and count those with "low" delta quality.
   const double qual_min = 2e-6;// just for this test, so half look bad
   fmr::Local_int low_quality_count = 0;
   for(fmr::Local_int i=0; i<tiny_n; ++i){
     EXPECT_TRUE( bar1.get_elem_vert_coor(vert_coor, i, tiny_n, tiny_size, part_orig) );
-    const double dq = bars.get_delt_qual(vert_coor, 3);
+    const double dq = bars.get_delt_qual(vert_coor, 1);
     if(dq < qual_min) ++low_quality_count;
   }
   // Check the return squared variant (avoids sqrt()).
@@ -549,7 +554,7 @@ TEST( GridTileBar1, TileElementEdgeDeltaQuality){
   fmr::Local_int low_quality_count2 = 0;
   for(fmr::Local_int i=0; i<tiny_n; ++i){
     EXPECT_TRUE( bar1.get_elem_vert_coor(vert_coor, i, tiny_n, tiny_size, part_orig) );
-    const double dq2 = bars.get_delt_qual(vert_coor, 3, true);
+    const double dq2 = bars.get_delt_qual(vert_coor, 1, true);
     //if(dq2 < qual_min2) ++low_quality_count2;
     low_quality_count2 += (dq2 < qual_min2) ? 1 : 0;
   }

@@ -2,6 +2,7 @@
 #define FEMERA_HAS_GRID_TILE_BAR1_HPP
 
 #include "../Tile.hpp"
+#include "../elem/Bars.hpp"
 
 namespace femera { namespace grid { namespace tile {
 
@@ -10,6 +11,7 @@ class Bar1 final : public Tile<Bar1> {
   friend class Tile; friend class Ipn1;
 private:
   Bar1() = default;// Constructor is private. Use: Tile<Bar1, 1> tile;
+  using element_type = elem::Bars;
 // Scalars ====================================================================
   static constexpr fmr::Dim_int        elem_d = 1;
   static constexpr fmr::Dim_int        tile_d = 1;
@@ -68,7 +70,7 @@ private:
   //
   static constexpr fmr::Local_int calc_tile_part_node_n (
     const fmr::Dim_int elem_p, const fmr::Local_int* part_elem_dims)
-  noexcept{ return part_elem_dims[0] * elem_p  + 1;
+  noexcept{ return part_elem_dims[0] ? part_elem_dims[0] * elem_p + 1 : 0;
   }
   static constexpr bool calc_tile_vert_conn (fmr::Local_int conn[2],
     fmr::Local_int tile_i, const fmr::Local_int* part_size,
@@ -84,18 +86,18 @@ private:
   //
   // Vertex coordinates -------------------------------------------------------
   template <typename F=fmr::Geom_float>
-  static constexpr bool calc_tile_vert_coor (F coor[3],
+  static constexpr bool calc_tile_vert_coor (F coor[1],
     fmr::Local_int vert_i, fmr::Local_int vert_n,
-    const F tile_size[3], const F part_orig[3]) noexcept;
+    const F tile_size[1], const F part_orig[1]) noexcept;
   //
   template <typename F=fmr::Geom_float>
-  static constexpr bool calc_tile_elem_vert_coor (F coor[6],
+  static constexpr bool calc_tile_elem_vert_coor (F coor[2],
     fmr::Local_int elem_i, fmr::Local_int elem_n,
-    const F tile_size[3], const F part_orig[3]) noexcept;
+    const F tile_size[1], const F part_orig[1]) noexcept;
   template <typename F=fmr::Geom_float>
-  static constexpr bool calc_tile_elem_coor_vert (F coor[6],
+  static constexpr bool calc_tile_elem_coor_vert (F coor[2],
     fmr::Local_int elem_i, fmr::Local_int elem_n,
-    const F tile_size[3], const F part_orig[3]) noexcept;
+    const F tile_size[1], const F part_orig[1]) noexcept;
   //
   // Node coordinates ---------------------------------------------------------
   template <typename F=fmr::Geom_float>
@@ -103,7 +105,7 @@ private:
     const fmr::Local_int node_i,
     const fmr::Dim_int elem_p,
     const fmr::Local_int* part_elem_dims,
-    const F tile_size[3], const F part_orig[3]
+    const F tile_size[1], const F part_orig[1]
   ) noexcept;
   //
   static constexpr fmr::Local_int calc_tile_elem_jacs_dets_size ()
@@ -120,7 +122,6 @@ private:
   //
   // Halo operations ----------------------------------------------------------
   // Easy for this tile: only two nodes and elements might be at partition edges.
-  //TODO check if get_elem_n > 0?
   static constexpr
   fmr::Local_int calc_halo_node_n (
     const fmr::Local_int*, const fmr::Local_int) noexcept;
@@ -145,14 +146,14 @@ private:
   static fmr::Local_int calc_part_node_coor (
     F* node_coor, const F* tile_size,
     const fmr::Local_int* part_elem_dims,
-    const fmr::Dim_int elem_p, const fmr::Dim_int part_d,
+    const fmr::Dim_int elem_p,
     const F* part_orig
   ) noexcept;
   template <typename F=fmr::Geom_float>
   static fmr::Local_int calc_part_vert_coor (
     F* vert_coor, const F* tile_size,
     const fmr::Local_int* part_elem_dims,
-    const fmr::Dim_int elem_p, const fmr::Dim_int part_d,
+    const fmr::Dim_int elem_p,
     const F* part_orig
   ) noexcept;
   template <typename F=fmr::Geom_float>// Get a whole mesh (for comparison)
@@ -161,7 +162,6 @@ private:
     const F* tile_size,// only [0] used for this tile
     const fmr::Local_int* part_elem_dims,
     const fmr::Dim_int elem_p,
-    const fmr::Dim_int part_d,
     const F* orig_coor
   ) noexcept;
   //

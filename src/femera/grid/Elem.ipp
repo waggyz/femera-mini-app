@@ -150,10 +150,9 @@ constexpr fmr::Local_int elem::Elem<T,P,F>::get_poly_grad_size
 #endif
 template <class T, typename fmr::Dim_int P, typename F>
 constexpr bool elem::Elem<T,P,F>::calc_elem_node_coor (F* node_coor,
-  const F* vert_coor, fmr::Dim_int stride) noexcept {
+  const F* vert_coor, fmr::Dim_int input_stride, fmr::Dim_int output_stride) noexcept {
   //NOTE Caller checks array bounds:
-  //     node_coor is size get_node_n() * 3
-  //     vert_coor has get_vert_n() vertices with the supplied stride.
+  //     buffers hold their respective vertex/node counts times their strides.
   //
   // Calculate this based on get_elem_coor_vert () and element constituents:
   // concatenate elem_conn {0,1,...,vert_n-1} coordinates, then,
@@ -163,8 +162,9 @@ constexpr bool elem::Elem<T,P,F>::calc_elem_node_coor (F* node_coor,
   if (node_coor == nullptr || vert_coor == nullptr
     || get_vert_n() <= 0 || P<=0 || P>3) return false;
   for (fmr::Local_int i = 0; i < get_vert_n (); ++i) {
-    for (fmr::Local_int j = 0; j < 3; ++j) {
-      node_coor[i*3 + j] = j < stride ? vert_coor[i*stride + j] : F(0);
+    for (fmr::Local_int j = 0; j < output_stride; ++j) {
+      node_coor[i*output_stride + j] = j < input_stride
+        ? vert_coor[i*input_stride + j] : F(0);
     }
   }
   if (P == 1) return true;// First-order elements have only vertex nodes.
@@ -176,10 +176,10 @@ constexpr bool elem::Elem<T,P,F>::calc_elem_node_coor (F* node_coor,
           : ((i == 0) ? F(2.0/3.0) : F(1.0/3.0));
         const F vert1_weight = (P == 2) ? F(0.5)
           : ((i == 0) ? F(1.0/3.0) : F(2.0/3.0));
-        for (fmr::Local_int j = 0; j < 3; ++j) {
-          node_coor[(get_vert_n() + el * (P-1) + i) * 3 + j]
-            = vert0_weight * node_coor[get_bars_vert_conn()[el*2+0]*3 + j]
-            + vert1_weight * node_coor[get_bars_vert_conn()[el*2+1]*3 + j];
+        for (fmr::Local_int j = 0; j < output_stride; ++j) {
+          node_coor[(get_vert_n() + el * (P-1) + i) * output_stride + j]
+            = vert0_weight * node_coor[get_bars_vert_conn()[el*2+0]*output_stride + j]
+            + vert1_weight * node_coor[get_bars_vert_conn()[el*2+1]*output_stride + j];
         }
       }
     }
@@ -193,11 +193,11 @@ constexpr bool elem::Elem<T,P,F>::calc_elem_node_coor (F* node_coor,
     const F intrp_tri = 1.0/3.0;// only one interpolation weight needed.
     const fmr::Local_int start_tris = get_vert_n() + get_edge_n() * (P-1);
     for (fmr::Local_int el = 0; el < face_node_n; ++el) {
-      for (fmr::Local_int j = 0; j < 3; ++j) {
-        node_coor[(start_tris + el) * 3 + j] = intrp_tri * (
-            node_coor[get_tris_vert_conn()[el*3+0]*3 + j]
-          + node_coor[get_tris_vert_conn()[el*3+1]*3 + j]
-          + node_coor[get_tris_vert_conn()[el*3+2]*3 + j]);
+      for (fmr::Local_int j = 0; j < output_stride; ++j) {
+        node_coor[(start_tris + el) * output_stride + j] = intrp_tri * (
+            node_coor[get_tris_vert_conn()[el*3+0]*output_stride + j]
+          + node_coor[get_tris_vert_conn()[el*3+1]*output_stride + j]
+          + node_coor[get_tris_vert_conn()[el*3+2]*output_stride + j]);
       }
     }
   }

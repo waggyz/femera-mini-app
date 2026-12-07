@@ -266,8 +266,7 @@ FMR_WARN_INLINE_ON
       TileBar1::get_part_mesh (// returns halo_elem_n
         &data_node_conn[0], &part_node_coor[0],//NOTE elems halo sorted, nodes not.
         &tile_size[0],// only [0] used for Bar1 tile
-        &data_elem_dims[0],
-        part_d
+        &data_elem_dims[0]
       );
       if(do_rand_len && part_node_n > 2) {
         for (fmr::Local_int n = 1; n < part_node_n-1; ++n) {// not the ends

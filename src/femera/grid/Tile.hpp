@@ -74,7 +74,7 @@ class Tile {
     return calc_elem_node_n<T> (0);
   }
   static constexpr fmr::Local_int get_part_elem_n (
-    const fmr::Local_int* part_elem_dims)// size 3 for 1D,2D,3D elements
+    const fmr::Local_int* part_elem_dims)// size get_tile_d()
   noexcept {
     return calc_part_elem_n<T> (part_elem_dims, 0);
   }
@@ -91,11 +91,7 @@ class Tile {
   static constexpr const fmr::Local_int* get_quad_vert_conn () noexcept {
     return T::quad_vert_conn; }
   // Halo and interior elements and nodes -------------------------------------
-  //NOTE These are only candidates and do not account for partition boundaries
-  //     at the edges of the domain.
-  // However, there is little harm done in working the halo first, whether or
-  // not the partition boundaries are at the edges of the domain. This can be
-  // reviewed later when accounting for actual partition boundaries.
+  // Halo candidates include domain edges; they do not imply communication.
   //
   //TODO are bool is_node_halo and is_elem_halo needed?
   //
@@ -116,12 +112,14 @@ class Tile {
   ) noexcept {// halo elems first, then interior, up to total number of elements
     return T::calc_sort_halo_elem(halo_elem_i, part_elem_dims);}
 
-  // Connectivity & coordinates  coordinates ----------------------------------
+  // Coordinates use get_tile_d() components per point; tile_size and a
+  // non-null part_orig have the same number of components.
+  // Connectivity & coordinates ----------------------------------------------
   static constexpr bool get_part_node_coor (F* coor,
     const fmr::Local_int node_i,
     const fmr::Local_int* part_elem_dims,// partition dimensions nodes_x,node_y,node_z for 1D,2D,3D elems
     const F* tile_size,
-    const F* part_orig = nullptr// default is {0.0,0.0,0.0}
+    const F* part_orig = nullptr// default is zero in every tile dimension
   ) noexcept {
     return T::calc_tile_part_node_coor (
       coor, node_i, P, part_elem_dims, tile_size, part_orig);
@@ -216,7 +214,7 @@ class Tile {
   }
   //
   static constexpr bool get_elem_vert_coor(//TODO need: 
-    F* vert_coor,// size: vert_n * sims_d
+    F* vert_coor,// size: vert_n * tile_d
     const fmr::Local_int elem_i, const fmr::Local_int elem_n,
     const F* tile_size, const F* part_orig)// origin should default to {0.0,0.0,0.0}
     //NOTE vert_coor, elem_size, part_orig bounds should be checked by the caller.
@@ -224,7 +222,7 @@ class Tile {
       return T::calc_tile_elem_vert_coor (vert_coor, elem_i, elem_n, tile_size, part_orig);
     }
   static constexpr bool get_elem_coor_vert(
-    F* vert_coor,// size: vert_n * sims_d
+    F* vert_coor,// size: tile_d * vert_n
     const fmr::Local_int elem_i, const fmr::Local_int elem_n,
     const F* tile_size, const F* part_orig)// origin should default to {0.0,0.0,0.0}
     //NOTE vert_coor, tile_size, part_orig bounds should be checked by the caller.
@@ -288,19 +286,18 @@ class Tile {
     return intp_n * get_elem_node_n() * get_elem_d();
   }
 
-  // Copy a fixed-width record from caller-owned shape data. record_i can select
-  // an element's full integration-point table or one point in a shared table.
-  // The size is the number of scalars per record. Nonempty copies require valid,
-  // non-overlapping ranges and a representable offset. Zero size permits null.
+  // Compute shape values [point][node] and reference gradients
+  // [point][node][direction] at points [point][reference direction].
+  // Buffer sizes are given by get_elem_shpf_size/get_elem_shpg_size.
+  // Like Elem, these return false for zero points and throw on null buffers
+  // for nonempty results.
   template <typename Y>
-  static constexpr void get_elem_shpf (
-    Y* shpf, const Y* part_shpf, const fmr::Local_int shpf_size,
-    const fmr::Local_int record_i) noexcept;
+  static constexpr bool get_elem_shpf (
+    Y* shpf, const Y* intp, const fmr::Local_int intp_n=1u);
 
   template <typename Y>
-  static constexpr void get_elem_shpg (
-    Y* shpg, const Y* part_shpg, const fmr::Local_int shpg_size,
-    const fmr::Local_int record_i) noexcept;
+  static constexpr bool get_elem_shpg (
+    Y* shpg, const Y* intp, const fmr::Local_int intp_n=1u);
 
   // Mesh operations ----------------------------------------------------------
   // Whole partition mesh parts (for export and testing)
@@ -309,36 +306,33 @@ class Tile {
   ) noexcept {
     return T::calc_part_elem_conn(node_conn, part_elem_dims, P);
   }
-  static fmr::Local_int get_part_node_coor (// returns halo_elem_n
+  static fmr::Local_int get_part_nodes_coor (// returns halo_elem_n
     F* node_coor,//NOTE elems halo sorted, nodes not.
     const F* tile_size,
     const fmr::Local_int* part_elem_dims,
-    const fmr::Dim_int part_d,
     const F* part_orig = nullptr
   ) noexcept {
     return T::calc_part_node_coor(node_coor,
-      tile_size, part_elem_dims, P, part_d, part_orig);
+      tile_size, part_elem_dims, P, part_orig);
   }
   static fmr::Local_int get_part_vert_coor (// returns halo_elem_n
      F* vert_coor,//NOTE elems halo sorted, nodes not.
     const F* tile_size,
     const fmr::Local_int* part_elem_dims,
-    const fmr::Dim_int part_d,
     const F* part_orig = nullptr
   ) noexcept {
     return T::calc_part_vert_coor(vert_coor,
-      tile_size, part_elem_dims, P, part_d, part_orig);
+      tile_size, part_elem_dims, P, part_orig);
   }
   //// Get a whole mesh, conn & coor (for export and testing)
   static fmr::Local_int get_part_mesh (// returns halo_elem_n
     fmr::Local_int* node_conn, F* node_coor,//NOTE elems halo sorted, nodes not.
     const F* tile_size,
     const fmr::Local_int* part_elem_dims,
-    const fmr::Dim_int part_d,
     const F* part_orig = nullptr
   ) noexcept {
     return T::calc_part_mesh(node_conn, node_coor,
-      tile_size, part_elem_dims, P, part_d, part_orig);
+      tile_size, part_elem_dims, P, part_orig);
   }
   private:// ==================================================================
   template <class S>
@@ -351,9 +345,9 @@ class Tile {
   static constexpr fmr::Local_int calc_part_elem_n (
     const fmr::Local_int* dims, long) noexcept {
     return S::tile_elem_n
-    * ((dims[0] > 0 && S::tile_d > 0) ? dims[0] : 0)
-    * ((dims[1] > 0 && S::tile_d > 1) ? dims[1] : 1)
-    * ((dims[2] > 0 && S::tile_d > 2) ? dims[2] : 1);
+    * ((S::tile_d > 0 && dims[0] > 0) ? dims[0] : 0)
+    * (S::tile_d > 1 ? dims[1] : 1)
+    * (S::tile_d > 2 ? dims[2] : 1);
   }
   template <class S>
   static constexpr auto calc_elem_node_n (int) noexcept

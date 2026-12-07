@@ -419,22 +419,14 @@ TEST( GridElemBars, VertexConnectivityAndCoordinates ){
   ASSERT_NE( vert_coor, nullptr );
   ASSERT_NE( coor_vert, nullptr );
   EXPECT_DOUBLE_EQ( vert_coor[0], 0.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[1], 0.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[2], 0.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[3], 1.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[4], 0.0 );
-  EXPECT_DOUBLE_EQ( vert_coor[5], 0.0 );
+  EXPECT_DOUBLE_EQ( vert_coor[1], 1.0 );
   EXPECT_DOUBLE_EQ( coor_vert[0], 0.0 );
   EXPECT_DOUBLE_EQ( coor_vert[1], 1.0 );
-  EXPECT_DOUBLE_EQ( coor_vert[2], 0.0 );
-  EXPECT_DOUBLE_EQ( coor_vert[3], 0.0 );
-  EXPECT_DOUBLE_EQ( coor_vert[4], 0.0 );
-  EXPECT_DOUBLE_EQ( coor_vert[5], 0.0 );
 
   for (fmr::Local_int vertex = 0; vertex < bars.get_vert_n(); ++vertex) {
-    for (fmr::Local_int dim = 0; dim < 3; ++dim) {
+    for (fmr::Local_int dim = 0; dim < 1; ++dim) {
       EXPECT_DOUBLE_EQ(
-        vert_coor[vertex * 3 + dim],
+        vert_coor[vertex + dim],
         coor_vert[dim * bars.get_vert_n() + vertex]);
     }
   }
@@ -443,7 +435,7 @@ TEST( GridElemBars, NodeCoordinates ){
   constexpr Elem<Bars> bars_p1;// linear default
   constexpr Elem<Bars, 2> bars_p2;// quadratic
   constexpr Elem<Bars, 3> bars_p3;// cubic
-  const fmr::Geom_float test_vert_coor[6] = {0.0,1.0,2.0, 3.0,4.0,5.0};
+  const fmr::Geom_float test_vert_coor[2] = {0.0, 3.0};
   const fmr::Local_int p1_node_n = bars_p1.get_node_n();
   const fmr::Local_int p2_node_n = bars_p2.get_node_n();
   const fmr::Local_int p3_node_n = bars_p3.get_node_n();
@@ -451,27 +443,18 @@ TEST( GridElemBars, NodeCoordinates ){
   ASSERT_EQ(p2_node_n, 3);
   ASSERT_EQ(p3_node_n, 4);
 
-  const fmr::Geom_float p1_base_node_coor[6]
-    = {0.0,0.0,0.0, 1.0,0.0,0.0};
-  const fmr::Geom_float p1_test_node_coor[6]
-    = {0.0,1.0,2.0, 3.0,4.0,5.0};
-  const fmr::Geom_float p2_base_node_coor[9]
-    = {0.0,0.0,0.0, 1.0,0.0,0.0, 0.5,0.0,0.0};
-  const fmr::Geom_float p2_test_node_coor[9]
-    = {0.0,1.0,2.0, 3.0,4.0,5.0, 1.5,2.5,3.5};
+  const fmr::Geom_float p1_base_node_coor[2] = {0.0,1.0};
+  const fmr::Geom_float p1_test_node_coor[2] = {0.0,3.0};
+  const fmr::Geom_float p2_base_node_coor[3] = {0.0,1.0,0.5};
+  const fmr::Geom_float p2_test_node_coor[3] = {0.0,3.0,1.5};
   const fmr::Geom_float f13 = 1.0/3.0, f23 = 2.0/3.0;
-  const fmr::Geom_float p3_base_node_coor[12]
-    = {0.0,0.0,0.0, 1.0,0.0,0.0,
-       f23*0.0+f13*1.0,0.0,0.0, f13*0.0+f23*1.0,0.0,0.0};
-  const fmr::Geom_float p3_test_node_coor[12]
-    = {0.0,1.0,2.0, 3.0,4.0,5.0,
-       f23*0.0+f13*3.0, f23*1.0+f13*4.0, f23*2.0+f13*5.0,
-       f13*0.0+f23*3.0, f13*1.0+f23*4.0, f13*2.0+f23*5.0};
+  const fmr::Geom_float p3_base_node_coor[4] = {0.0,1.0,f13,f23};
+  const fmr::Geom_float p3_test_node_coor[4] = {0.0,3.0,f13*3.0,f23*3.0};
 
   fmr::Geom_float node_coor[12] = {};
   const auto expect_node_coor = [&node_coor](
     const auto& elem, const fmr::Geom_float* expected) {
-    for (fmr::Local_int i = 0; i < elem.get_node_n() * 3; ++i) {
+    for (fmr::Local_int i = 0; i < elem.get_node_n(); ++i) {
       EXPECT_DOUBLE_EQ(node_coor[i], expected[i]);
     }
   };
@@ -517,7 +500,7 @@ TEST( GridElemBars, ElementQuality ){
   ASSERT_NE( reversed_coor, nullptr );
   ASSERT_NE( bad_coor, nullptr );
 //get_delt_qual
-  const double qual = linear.get_delt_qual (natural_coor, 3u);
+  const double qual = linear.get_delt_qual (natural_coor);
   EXPECT_GT( qual, 0.0 );
   const double reversed_qual = linear.get_delt_qual (reversed_coor, 3u);
   EXPECT_DOUBLE_EQ( reversed_qual, qual );
@@ -527,7 +510,7 @@ TEST( GridElemBars, ElementQuality ){
   EXPECT_GT( bad_qual, 0.0 );
   EXPECT_LT( bad_qual, qual );
 
-  EXPECT_GT( Elem<Bars>::get_delt_qual (natural_coor, 3u), 0.0 );
+  EXPECT_GT( Elem<Bars>::get_delt_qual (natural_coor), 0.0 );
   //TODO more checks here
 }
 #if 1

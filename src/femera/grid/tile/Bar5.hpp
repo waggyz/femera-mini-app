@@ -2,6 +2,7 @@
 #define FEMERA_HAS_GRID_TILE_BAR5_HPP
 
 #include "../Tile.hpp"
+#include "../elem/Bars.hpp"
 
 namespace femera { namespace grid { namespace tile {
 
@@ -22,6 +23,7 @@ class Bar5 final : public Tile<Bar5> {
   */
 private:
   Bar5() = default;// Constructor is private. Use: Tile<Bar5, 1> tile;
+  using element_type = elem::Bars;
 // Scalars ====================================================================
   static constexpr fmr::Dim_int        elem_d = 1;
   static constexpr fmr::Dim_int        tile_d = 2;
@@ -59,8 +61,8 @@ private:
   edges or provide periodic higher-order node IDs. Odd periodic extents can
   have a non-alternating checkerboard seam.
   Coordinate calls use partition dimensions (not only a vertex/element count).
-  Tiles lie in the XY plane: tile_size[0:2] scales x and y, tile_size[2] is
-  unused, and a null origin is (0,0,0). Caller supplies valid buffers.
+  Coordinates, tile sizes and origins have two components. A null origin is
+  (0,0). Caller supplies valid buffers.
   */
   /* Node numbering for P1 and P2 grids match finite difference (FD) conventions.
      The nodes are numbered first along the x-direction, then along the
@@ -112,18 +114,18 @@ private:
   //
   // Vertex coordinates -------------------------------------------------------
   template <typename F=fmr::Geom_float>
-  static constexpr bool calc_tile_vert_coor (F coor[3],
+  static constexpr bool calc_tile_vert_coor (F coor[2],
     fmr::Local_int vert_i, const fmr::Local_int* part_size,
-    const F tile_size[3], const F part_orig[3]) noexcept;
+    const F tile_size[2], const F part_orig[2]) noexcept;
   //
   template <typename F=fmr::Geom_float>
-  static constexpr bool calc_tile_elem_vert_coor (F coor[6],
+  static constexpr bool calc_tile_elem_vert_coor (F coor[4],
     fmr::Local_int elem_i, const fmr::Local_int* part_size,
-    const F tile_size[3], const F part_orig[3], TilePattern pattern) noexcept;
+    const F tile_size[2], const F part_orig[2], TilePattern pattern) noexcept;
   template <typename F=fmr::Geom_float>
-  static constexpr bool calc_tile_elem_coor_vert (F coor[6],
+  static constexpr bool calc_tile_elem_coor_vert (F coor[4],
     fmr::Local_int elem_i, const fmr::Local_int* part_size,
-    const F tile_size[3], const F part_orig[3], TilePattern pattern) noexcept;
+    const F tile_size[2], const F part_orig[2], TilePattern pattern) noexcept;
   //
   // Node coordinates ---------------------------------------------------------
   template <typename F=fmr::Geom_float>
@@ -131,7 +133,7 @@ private:
     const fmr::Local_int node_i,
     const fmr::Dim_int elem_p,
     const fmr::Local_int* part_elem_dims,
-    const F tile_size[3], const F part_orig[3],
+    const F tile_size[2], const F part_orig[2],
     TilePattern pattern = {0, 0, 0}
   ) noexcept;
   //

@@ -1,8 +1,10 @@
 # Tile dimension and simulation-space embedding
 
 Date: 2026-12-06  
-Status: Analysis and proposed implementation outline; no implementation is
-implied.
+Status: Original analysis and implementation outline. The descriptions of
+existing behavior below record the pre-refactor state, not the current API.
+The intrinsic-coordinate refactor has since been implemented; embedding and
+the other future decisions described below remain deferred.
 
 Prototype constraint: backward compatibility is neither needed nor desired.
 Change the contracts and migrate their in-tree users directly; do not retain
@@ -30,8 +32,10 @@ Remove `part_d` from the structured tile interface, but do not merely delete
 the parameter and substitute `get_tile_d()` in the existing code. Make Tile
 produce coordinates in its own `tile_d`-dimensional coordinate system and
 leave the mapping into simulation space to the mesh/partition construction
-layer that knows the embedding. Keep simulation dimension and its geometry
-available to the consumers that actually need them.
+layer when that layer is designed. Remove the earlier support for placing
+Bar1 or Bar5 blocks obliquely in higher-dimensional space; do not retain an
+adapter, reproduce its behavior at a higher level, or add tests for it as
+part of this change. The future simulation-space contract remains deferred.
 
 Likewise, migrate `Bars` first to strictly one-dimensional reference
 topology and coordinate data. Migrate other element types individually as
@@ -47,12 +51,13 @@ There are three different dimensions:
   = (1, 1)`; Bar5 has `(1, 2)`. Ipn1 currently reports `(1, 1)` for its
   virtual tile, despite the underlying Pins having no edges.
 - `sims_d` (the existing bulk API's `part_d`): number of physical coordinate
-  components in the embedding space. For the proposed regular affine
-  embedding, normally `elem_d <= tile_d <= sims_d`.
+  components in the simulation space, to be handled outside the current Tile
+  contract.
 
 The distinction is not cosmetic: a two-dimensional Bar5 layout consists of
-one-dimensional elements, and a Bar1 layout may lie on an oblique line in
-three-dimensional space. See [Bar1.hpp](../../src/femera/grid/tile/Bar1.hpp),
+one-dimensional elements, including diagonal bars within its 2D tile.
+Removing oblique higher-dimensional blocks does not remove those diagonal
+bars. See [Bar1.hpp](../../src/femera/grid/tile/Bar1.hpp),
 [Bar5.hpp](../../src/femera/grid/tile/Bar5.hpp), and
 [Ipn1.ipp](../../src/femera/grid/tile/Ipn1.ipp).
 
@@ -75,7 +80,8 @@ The coupling extends beyond that explicit argument:
 - Bar1's per-node, vertex, and element-coordinate functions always write
   three components per point, using `origin[d] + index * tile_size[d]`.
   Thus `tile_size` is effectively a **physical step vector**, not just a
-  one-dimensional tile length. Nonzero y/z steps represent an oblique line.
+  one-dimensional tile length. Nonzero y/z steps currently represent an
+  oblique line; this behavior is to be removed, not migrated.
   The bulk routines still read three-component `tile_size` and non-null
   origins even when `part_d` is one. See
   [Bar1.ipp](../../src/femera/grid/tile/Bar1.ipp) and
@@ -84,8 +90,8 @@ The coupling extends beyond that explicit argument:
   contracts. It does not currently implement the whole-partition methods.
 - Bar5 generates x/y coordinates in the XY plane and a constant z from the
   origin; its coordinate APIs write three components, including their AoS and
-  SoA element layouts. It does not implement the whole-partition methods or
-  the Bar1 Jacobian shortcut. See
+  SoA element layouts. The z component is to be removed. It does not
+  implement the whole-partition methods or the Bar1 Jacobian shortcut. See
   [Bar5.ipp](../../src/femera/grid/tile/Bar5.ipp) and
   [Bar5.gtst.cpp](../../src/femera/grid/tile/Bar5.gtst.cpp).
 - Facade methods forward to shape-specific static methods only when
@@ -255,37 +261,14 @@ must also have `tile_d` components and must not be confused with a physical
 origin. The API should specify input/output extents, strides, units, origin
 defaults, ordering, error behavior, and whether writes occur on failure.
 
-In a future design, the higher-level geometry/partition builder would own
-`sims_d`, ambient origin `b`, and a mapping from tile coordinates to physical
-coordinates. For illustration, a regular affine mapping could be
-
-```
-X[a] = b[a] + sum_i A[a,i] * q[i]
-           a = 0..sims_d-1, i = 0..tile_d-1
-```
-
-`A` is a `sims_d x tile_d` matrix, not necessarily a rotation. Since `q` is
-already scaled, a future mapping must define any *additional* transform
-without applying tile scale twice, and specify invalid/degenerate map and
-orientation policy. This is a future illustrative boundary, not a
-requirement to build a mapping object or test embedded coordinates now.
-
-For example, reproduce current Bar1 `origin=(1,-2,4)`,
-`tile_size=(6,3,-3)`, order P, with `L=sqrt(54)`, `q=n*L/P`,
-`b=origin`, and the one-column `A=(6,3,-3)^T/L`. This works even if the
-old x component is zero, provided the step vector is nonzero. For Bar5, use
-`q=(x_index*size_x,y_index*size_y)`, `b=(origin_x,origin_y,origin_z)`, and
-columns `(1,0,0)^T`, `(0,1,0)^T`; an affine basis can additionally place
-that plane obliquely in 3D. These examples explain the separation of concerns;
-they are not current implementation or test requirements. Tile must not
+Bar1 and Ipn1 use one intrinsic size and origin component; Bar5 uses two.
+Their output buffers likewise have one or two coordinate components per
+point, respectively. Do not retain 3D block direction vectors, out-of-plane
+origins, or implicit zero-padding in their Tile interfaces. Any future
+simulation-space treatment is a separate, deferred design question, not a
+requirement to restore the removed oblique-block feature. Tile must not
 generate curved element edges or faces; other classes would be needed for
 curved geometry.
-
-For equal dimensions and axis-aligned layouts, a caller can use the identity
-map (with scale/origin assigned consistently), avoiding extra storage or a
-per-node matrix multiply. Prefer a specialized/fused generation path or
-single setup-time transformation where profiling justifies it; do not make a
-runtime embedding dispatch part of element hot loops by default.
 
 ## Consequences and risks
 
@@ -298,9 +281,9 @@ runtime embedding dispatch part of element hot loops by default.
    refactor. Replace the old interfaces directly; do not add compatibility
    overloads or adapters.
 2. **Numbering is not embedding.** Keep Bar1 halo-sorted element connectivity
-   and unsorted node coordinates; do not reorder the coordinates while
-   transforming them. Preserve Bar5's unique-edge numbering, P2 refined-grid
-   numbering, higher-order edge-node interpolation, and `TilePattern`
+   and unsorted node coordinates; do not reorder the coordinates during
+   the dimensional refactor. Preserve Bar5's unique-edge numbering, P2
+   refined-grid numbering, higher-order edge-node interpolation, and `TilePattern`
    offsets/variants. Periodic connectivity identifies nodes but does not
    itself define a periodic physical embedding or higher-order periodic IDs.
    Future partition origins and pattern offsets must be coordinated so
@@ -452,8 +435,11 @@ contract when a suitable Tile topology is available.
    together to scaled intrinsic `tile_d` output, including temporary arrays
    and both element layouts. Remove `part_d` from the Bar1 bulk interfaces
    and their declarations; modify existing accessors and remove those made
-   redundant, without new order-selection APIs. Preserve negative sizes,
-   reversed connectivity, mesh-free access and static compile-time behavior;
+   redundant, without new order-selection APIs. Remove the old extra
+   coordinate components and tests requiring oblique or out-of-plane block
+   placement rather than translating them to a future layer. Preserve
+   negative sizes, reversed connectivity, mesh-free access and static
+   compile-time behavior;
    note the existing index/pattern ambiguity for later. Correct empty-partition
    counts, the one-element halo count, and directly dependent
    returns. Keep the facade generic and specialization in concrete types.
