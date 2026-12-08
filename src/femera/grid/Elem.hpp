@@ -58,6 +58,8 @@ class Elem {//TODO consider pulling P out of the template parameters.
   static constexpr F get_face_a () noexcept {return F(T::face_a);}
   static constexpr F get_elem_v () noexcept {return F(T::elem_v);}
   //
+  static constexpr fmr::Elem_form get_elem_form () noexcept {return T::elem_form;}
+  //
   // Non-trivial constexpr scalar member functions ----------------------------
   static constexpr fmr::Local_int get_face_n ()
   noexcept{ return T::tris_n + T::quad_n;}

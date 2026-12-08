@@ -11,13 +11,15 @@ class Bars final : public Elem<Bars> {
 private:// Everything is private, accessible through the Elem interface.
   Bars() = default;// Constrctor is private, too. Use: Elem<Bars, 1> bars;
   //NOTE Higher-order Bars do not work unless edge nodes are tied to a
-  //     higher-dimensional elemnt.
+  //     higher-dimensional element.
   // Scalars ==================================================================
+  static constexpr fmr::Elem_form elem_form  = fmr::Elem_form::Bars;
   static constexpr fmr::math::Poly poly_type = fmr::math::Poly::Full;
   //NOTE same as fmr::math::Poly::Serendipity for this element.
   //
   static constexpr fmr::Dim_int   elem_d = 1;
   static constexpr fmr::Dim_int   reference_coor_d = 1;
+  //
   //
   static constexpr fmr::Local_int vert_n = 2;
   static constexpr fmr::Local_int edge_n = 1;

@@ -60,10 +60,6 @@ namespace femera {
     this->add_task (Data<data::Logs>::new_task (this->get_core()));
     this->add_task (Data<data::Text>::new_task (this->get_core()));
     this->add_task (Data<data::Dlim>::new_task (this->get_core()));
-    // Consider adding Tile, Ptch when needed, rather than at startup?
-    //TODO one per thread for thread-local data providers like Tile?
-    //  OR does Tile only work with external date, i.e., static constexpr methods?
-    this->add_task (Data<data::Tile>::new_task (this->get_core()));
 #ifdef FMR_HAS_CGNS
     this->add_task (Data<data::Cgns>::new_task (this->get_core()));
 #endif
@@ -76,9 +72,14 @@ namespace femera {
 #ifdef FMR_HAS_PETSC
     this->add_task (Data<data::Pets>::new_task (this->get_core()));
 #endif
+    // Consider adding Tile, Ptch when needed, rather than here at startup?
+    //TODO one per thread for thread-local data providers like Tile?
+    //  OR does Tile only work with external date, i.e., static constexpr methods?
+    this->add_task (Data<data::Tile>::new_task (this->get_core()));
+    //
     this->set_init (true);
   }
-  bool data::File::in_filesystem (const std::string& path) {
+  bool data::File::in_filesystem (const fmr::File_name_t& path) {
     struct stat buffer;
     return (stat(path.c_str(), &buffer) == 0); 
   }

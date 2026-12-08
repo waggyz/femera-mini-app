@@ -46,6 +46,8 @@ class Tile {
 
   public:
   // Simple constexpr accessors -----------------------------------------------
+  static constexpr fmr::Tile_form get_tile_form () noexcept {
+    return T::tile_form; }
   // constexpr functions are implicitly inline
   //
   static constexpr fmr::Dim_int   get_elem_p () noexcept { return P; }

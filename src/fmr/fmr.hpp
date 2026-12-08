@@ -55,6 +55,11 @@ namespace fmr {// typdefs, constants, enums
   using Post_float = float         ;// post-processing
   using Plot_float = float         ;// visualization
   //
+  using File_name_t = std::string;
+  // A file name is interpreted as a series of vals or strings.
+  using Vals_name_t = std::string;
+  using Data_name_t = std::string;// variable (vals) or file name
+  //
   enum class Vals_type : Enum_int { None=0, Error, Unknown,
     Bulk, String, Dim, Enum, Local, Global, Hash,
     Count, Perf,
@@ -72,7 +77,7 @@ namespace fmr {// typdefs, constants, enums
     Vals_type::None
   };
 #if 1
-  static const std::array <std::string, enum2val (Data_item::end)+1>
+  static const std::array <Vals_name_t, enum2val (Data_item::end)+1>
   vals_name = { "data_none", "data_err", "data_unk",
 #include "data-type-name.inc"
     "END"
@@ -83,7 +88,6 @@ namespace fmr {// typdefs, constants, enums
     "Data_type enum end marker"
   };
 #endif
-  //
   enum class Application : fmr::Enum_int { None=0, Error, Unknown,
     //#include "sims-application-enum.inc"// TODO generate from pymera
     Handler,
@@ -94,6 +98,47 @@ namespace fmr {// typdefs, constants, enums
     UQ,
     ML,
     end
+  };
+  // Finite element types
+  enum class Elem_form : fmr::Enum_int { None=0, Error, Unknown,
+    //#include "elem-form-enum.inc"// TODO generate from pymera
+    Pins, Bars, Tris, Quad, Tets, Cube,
+    Ipin, IBar, ITri, IQud,
+    end
+  };
+  static const std::array <Vals_name_t, enum2val (Elem_form::end)+1>
+  elem_name = { "elem_none", "elem_err", "elem_unk",
+    "Pins", "Bars", "Tris", "Quad", "Tets", "Cube",
+    "Ipin", "IBar", "ITri", "IQud",
+    "END"
+  };
+  static const std::array <Vals_name_t, enum2val (Elem_form::end)+1>
+  elem_info = {
+    "no finite elements", "finite element error", "unknown finite element",
+    "0D point element", "1D bar element", "2D triangular element",
+    "2D quadrilateral element",
+    "3D tetrahedral element","3D hexahedral element",
+    "1D interface pin element", "1D interface bar element",
+    "2D interface triangular element", "2D interface quadrilateral element",
+    "Elem_form end marker"
+  };
+  // Finite element structured mesh  types
+  enum class Tile_form : fmr::Enum_int { None=0, Error, Unknown,
+    //#include "tile-form-enum.inc"// TODO generate from pymera
+    Bar1, Bar5,
+    end
+  };
+  static const std::array <Vals_name_t, enum2val (Tile_form::end)+1>
+  tile_name = { "tile_none", "tile_err", "tile_unk",
+    "Bar1", "Bar5",
+    "END"
+  };
+  static const std::array <Vals_name_t, enum2val (Tile_form::end)+1>
+  tile_info = {
+    "no finite element structured mesh", "finite element structured mesh error",
+    "unknown finite element structured mesh",
+    "1D structured bar mesh", "2D structured bar (truss) mesh",
+    "Tile_form end marker"
   };
   //
 }//end fmr:: namespace
@@ -106,11 +151,6 @@ namespace fmr {
 #else
   static const unsigned int rand_seed = 309;// default seed for reproducibility
 #endif
-  //
-  using Vals_name_t = std::string;
-  using File_name_t = std::string;
-  // A file name is interpreted as a series of vals or strings.
-  using Data_name_t = std::string;// variable (vals) or file name
  /*
   * Data_name_t: sim, part, file, directory, or other data collection path and
   * (base) name.

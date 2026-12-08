@@ -11,7 +11,7 @@ functional during the transition.
 The first milestone is **one generated, homogeneous, non-periodic Bar1
 partition**, requested explicitly through `data::File`, with no Gmsh, CGNS,
 MPI partition exchange, input file, material, boundary condition, or solver
-required. Support P1, P2, and P3 and embedding dimensions 1-3. The result
+required. Support P1, P2, and P3. The result
 must be usable without relying on the unfinished `task::Part` or `grid::FEms`
 implementations. A real solver integration is a later milestone, not a
 prerequisite or an implied outcome.

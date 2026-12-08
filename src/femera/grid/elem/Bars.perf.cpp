@@ -29,26 +29,26 @@ inline void send_perf_results (std::string label, fmr::Enum_int load_case,
 fmr::perf::Meter <fmr::Perf_int, fmr::Perf_float>& perf,
 fmr::Perf_float this_time,
 fmr::Local_int iter_count, uint test_count) {
-  mini->data->send (fmr::out, "Bar1", "PCGs", label.c_str(),
+  mini->data->send (fmr::out, label.c_str(), "PCGs", "busy",
     "%s +%s=%s/%s, case: %u",
     fmr::form::unit_si (perf.get_busy_s (), "s").c_str(),
     fmr::form::unit_si (perf.get_idle_s (), "s").c_str(),
     fmr::form::unit_si (perf.get_busy_s ()+perf.get_idle_s (), "s").c_str(),
     fmr::form::unit_si (this_time, "s").c_str(),
     load_case);
-  mini->data->send (fmr::out, "Bar1", "PCGs", "time",
+  mini->data->send (fmr::out, label.c_str(), "PCGs", "time",
     "%s: %s/%s, test: %u",
     fmr::form::unit_si (perf.get_unit_speed (), "dof /s").c_str(),
     fmr::form::unit_si (perf.get_unit (), perf.get_unit_name ()).c_str(),
     fmr::form::unit_si (this_time, "s").c_str(),
     test_count);
-  mini->data->send (fmr::out, "Bar1", "PCGs", label.c_str(),
+  mini->data->send (fmr::out, label.c_str(), "PCGs", "busy",
     "%s: %s/%s, iter: %g",
     fmr::form::unit_si (perf.get_busy_flop_speed (), "flop/s").c_str(),
     fmr::form::unit_si (perf.get_flop (), "flop").c_str(),
     fmr::form::unit_si (this_time, "s").c_str(),
     double(iter_count));
-  mini->data->send (fmr::out, "Bar1", "PCGs", "time",
+  mini->data->send (fmr::out, label.c_str(), "PCGs", "time",
     "%s: %s/%s,   AI: %g",
     fmr::form::unit_si (perf.get_data_speed (), "B   /s").c_str(),
     fmr::form::unit_si (perf.get_byte (), "B   ").c_str(),
@@ -124,6 +124,9 @@ fmr::Exit_int main (int argc, char** argv) {
   static constexpr fmr::Dim_int part_elem_p = 1;//NOTE higher-order Bars no worky
   using TileBar1 = Tile<Bar1, part_elem_p>;
   // --------------------------------------------------------------------------
+  const auto tile_name
+  = fmr::tile_name[fmr::enum2val(TileBar1::get_tile_form ())];
+  //
   static constexpr auto part_d = TileBar1::get_tile_d ();
   //
   std::valarray<fmr::Local_int> data_elem_dims(3);
@@ -226,7 +229,7 @@ FMR_WARN_INLINE_ON
       iter_max = static_cast<fmr::Local_int>
         (targ_time / time_est * iter_max + 1);
     }
-    mini->data->send(fmr::log, "Bar1","PCGs","test",
+    mini->data->send(fmr::log, tile_name,"PCGs","test",
       "%ux %u iter %0.2fs target", test_n, iter_max, targ_time);
    }
   fmr::Local_int bad_jac_n = 0;
@@ -502,13 +505,13 @@ FMR_WARN_INLINE_ON
           if (this_iter == 0) {
             const auto format = iter_form_str + " /" + iter_form_str
             + " %.2e,%.2e %2s %.2e,%.2e rel,abs tol";
-            mini->data->send (fmr::log, "Bar1", "PCGs", istr,
+            mini->data->send (fmr::log, tile_name, "PCGs", istr,
               format.c_str(), this_iter, iter_max-1,
               sqrt(iter_rel2), sqrt(iter_res2), ok?"< ":">=",
               sqrt(rel_tol2), sqrt(abs_tol2) );
           } else {
             const auto format = iter_form_str + " /" + iter_form_str + " %.2e";
-            mini->data->send (fmr::log, "Bar1", "PCGs", istr,
+            mini->data->send (fmr::log, tile_name, "PCGs", istr,
               format.c_str(), this_iter, iter_max-1, sqrt(iter_rel2) );
           }
         }
@@ -533,7 +536,7 @@ FMR_WARN_INLINE_ON
   //
   const auto part_data_size = data_scal_size + data_node_size + data_elem_size;
   data_byte_size += slvr.get_byte_size ();
-  mini->data->send (fmr::log, "Bar1", "PCGs", "data",
+  mini->data->send (fmr::log, tile_name, "PCGs", "data",
     "%s/%s: %s + %s + %s",
     fmr::form::unit_si (part_data_size, "B").c_str(),
     fmr::form::unit_si (data_byte_size, "B").c_str(),//allocated
@@ -543,7 +546,7 @@ FMR_WARN_INLINE_ON
   );
   {
 FMR_WARN_INLINE_OFF
-    send_perf_results ("busy", load_case, time_iter, this_busy, this_iter, 1);
+    send_perf_results (tile_name, load_case, time_iter, this_busy, this_iter, 1);
     //send_perf_results ("iter", load_case, time_iter, this_busy + this_idle,
     //  this_iter, 1);
   }

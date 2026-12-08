@@ -11,6 +11,7 @@ class Bar1 final : public Tile<Bar1> {
   friend class Tile; friend class Ipn1;
 private:
   Bar1() = default;// Constructor is private. Use: Tile<Bar1, 1> tile;
+  static constexpr fmr::Tile_form tile_form = fmr::Tile_form::Bar1;
   using element_type = elem::Bars;
 // Scalars ====================================================================
   static constexpr fmr::Dim_int        elem_d = 1;
