@@ -64,7 +64,7 @@ fmr::Exit_int main (int argc, char** argv) {
   const fmr::Local_int do_elem_n = 9;// 49999 12s, 9999 0.5s
   const bool do_rand_elem_n = false;// random problem size
   //
-  const bool is_free = true;// false for free, true overrides do_rand_len
+  const bool is_free = true;// false for tile, false overrides do_rand_len
   //
   static constexpr fmr::Phys_float bars_len  = 1.0;// 1m long
   bool do_rand_len = false;// perturb nodes.//TODO save coor to check.
@@ -85,7 +85,7 @@ fmr::Exit_int main (int argc, char** argv) {
   // 2: linear displacement (constant strain)
   // 3: quadratic displacement (something different)
   // 4: random displacements
-  // Negative cases (-1,-2,-3) are sign-reversed displacements.
+  // Negative cases (-1,-2,-3) are sign-reversed initial displacements.
   //
   const fmr::Phys_float end_disp = 0.001;// 1 mm
   const fmr::Phys_float end_load = 1e3;// 1 kN tension
@@ -129,14 +129,18 @@ fmr::Exit_int main (int argc, char** argv) {
   //
   static constexpr auto part_d = TileBar1::get_tile_d ();
   //
-  std::valarray<fmr::Local_int> data_elem_dims(3);
-  data_elem_dims[0] = do_elem_n; data_elem_dims[1] = 0; data_elem_dims[2] = 0;
-  std::valarray<fmr::Geom_float> phys_size(3);
+  //std::valarray<fmr::Local_int> data_elem_dims(3);
+  fmr::Local_int data_elem_dims[4];
+  data_elem_dims[0] = do_elem_n;
+  data_elem_dims[1] = 0; data_elem_dims[2] = 0; data_elem_dims[3] = 0;
+  //std::valarray<fmr::Geom_float> phys_size(3);
+  fmr::Geom_float phys_size[4];
   phys_size[0] = bars_len;
-  phys_size[1] = 0.0; phys_size[2] = 0.0;
-  std::valarray<fmr::Geom_float> tile_size(3);//TODO remove?
+  phys_size[1] = 0.0; phys_size[2] = 0.0; phys_size[3] = 0.0;
+  //std::valarray<fmr::Geom_float> tile_size(3);//TODO remove?
+  fmr::Geom_float tile_size[4];
   tile_size[0] = bars_len / data_elem_dims[0];
-  tile_size[1] = 0.0; tile_size[2] = 0.0;
+  tile_size[1] = 0.0; tile_size[2] = 0.0; tile_size[3] = 0.0;
   //
   // Get derived mesh partition information.
 const auto part_elem_n = TileBar1::get_part_elem_n (&data_elem_dims[0]);
@@ -144,8 +148,8 @@ const auto part_node_n = TileBar1::get_part_node_n (&data_elem_dims[0]);
 const auto part_node_max = part_node_n;
 static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars elements
   // Make the mesh.
-  std::valarray<fmr::Local_int> data_node_conn
-    (std::size_t(part_elem_n) * elem_node_n);
+//  std::valarray<fmr::Local_int> data_node_conn
+//    (std::size_t(part_elem_n) * elem_node_n);
  // Set up iterations ---------------------------------------------------------
   //
 //#ifdef DEBUG_PRINT
@@ -156,14 +160,27 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
       "%u in part", halo_node_n);
   }
 #endif
-  // Initialize physics -------------------------------------------------------
+  // Initialize reusable data arrays ------------------------------------------
+  const fmr::Local_int part_elem_max = part_elem_n;
+  static constexpr
+  fmr::Local_int elem_jacd_size = TileBar1::get_elem_jacs_dets_size ();
   static constexpr fmr::Local_int node_dofs_n = part_d;// elasticity
   const fmr::Local_int part_dofs_n = part_node_n * node_dofs_n;
   const fmr::Local_int part_dofs_max = part_node_max * node_dofs_n;
-  //TODO size to max, subsequently only zero to current size if needed
+  //
+  // Size to max, subsequently only zero to current size if needed.
   auto data_f = std::valarray<fmr::Phys_float>(part_dofs_max);// Zeroed in iter.
   auto data_u = std::valarray<fmr::Phys_float>(fmr::Phys_float(0.0), part_dofs_max);
   //
+  // Diagonal preconditioner (already inverted & synced)
+  auto data_Minv = std::valarray<float>(1.0, part_dofs_max);
+  //
+  auto part_jacs_dets = std::valarray<fmr::Phys_float>
+    (std::size_t(part_elem_max * elem_jacd_size));
+  std::valarray<fmr::Local_int> data_node_conn
+    (std::size_t(part_elem_max) * elem_node_n);
+  //
+  // Initialize physics -------------------------------------------------------
   static constexpr fmr::Local_int mtrl_prop_n = 1;
   const std::valarray<fmr::Phys_float>
   mtrl_prop(fmr::Phys_float(mtrl_yngs * bars_area), mtrl_prop_n);// N
@@ -246,13 +263,13 @@ FMR_WARN_INLINE_ON
   fmr::Local_int this_iter = 0;// Initialization counts as iter 0.
    {// Iteration internal data scope ==========================================
     // For now, pull most array allocation out of the loop.
-    static constexpr
-    fmr::Local_int elem_jacd_size = TileBar1::get_elem_jacs_dets_size ();
+//    static constexpr
+//    fmr::Local_int elem_jacd_size = TileBar1::get_elem_jacs_dets_size ();
 #if 0
     printf("elems: %u, elem_jacd_size: %u\n", part_elem_n, elem_jacd_size);
 #endif
-    auto part_jacs_dets = std::valarray<fmr::Phys_float>
-      (std::size_t(part_elem_n * elem_jacd_size));
+//    auto part_jacs_dets = std::valarray<fmr::Phys_float>
+//      (std::size_t(part_elem_n * elem_jacd_size));
     //
     if (false && is_tile) {
       std::valarray<fmr::Geom_float>
@@ -322,7 +339,7 @@ FMR_WARN_INLINE_ON
       bad_jac_n, part_elem_n * elem_intp_n );
     }
     // Diagonal preconditioner (already inverted & synced)
-    auto data_Minv = std::valarray<float>(1.0, part_dofs_max);
+    //auto data_Minv = std::valarray<float>(1.0, part_dofs_max);
     fmr::calc::set_bc0(&data_Minv[0], part_disp_bc);
     //femera::grid::test::set_bc0(&data_Minv[0], part_load_bc);
     //
@@ -394,6 +411,7 @@ FMR_WARN_INLINE_ON
     //
     auto time_iter = femera::Work::Work_time_t ("dof ");
     for (fmr::Local_int test_i = 0; test_i < test_n; ++test_i) {// test repeats
+      // test_i loop ==========================================================
       this_iter = 0;
       init_res2 = std::numeric_limits<fmr::Phys_float>::max();
       iter_res2 = init_res2;

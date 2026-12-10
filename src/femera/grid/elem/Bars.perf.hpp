@@ -225,9 +225,10 @@ void count_flops(const fmr::Local_int ndof, const std::size_t load_bc_n) {
 }
 std::size_t init_data(const fmr::Local_int ndof) {
   //NOTE valarray inits and resizes to zeros.
-  if( p.size() != ndof) {p.resize(ndof);}// not zeroed, vals set on first use
-  if( r.size() != ndof) {r.resize(ndof);}// not zeroed, vals set on first use
-  if( z.size() != ndof) {z.resize(ndof);}// not zeroed, vals set on first use
+  // Only resize larger, if needed.
+  if( p.size() < ndof) {p.resize(ndof);}// not zeroed, vals set on first use
+  if( r.size() < ndof) {r.resize(ndof);}// not zeroed, vals set on first use
+  if( z.size() < ndof) {z.resize(ndof);}// not zeroed, vals set on first use
   //NOTE only reallocates when new size exceeds previously allocated capacity
   return ndof * sizeof(F);
 }
@@ -366,23 +367,23 @@ private:// ====================================================================
   size += 4* sizeof(fmr::Local_int);// grid_size
   byte += 3* sizeof(F);// phys_size
   size += 4* sizeof(F);// phys_size
-  if (do_size_data) {
-    if (part_node_conn.size() != part_elem_n * elem_node_n) {
+  if (do_size_data) {// only resize larger, if needed
+    if (part_node_conn.size() < part_elem_n * elem_node_n) {
       part_node_conn.resize(part_elem_n * elem_node_n);
     }
-    if (part_node_coor.size() != part_node_n * part_d) {
+    if (part_node_coor.size() < part_node_n * part_d) {
       part_node_coor.resize(part_node_n * part_d);
     }
-    if (part_jacs_dets.size() != part_elem_n * elem_jacs_dets_size) {
+    if (part_jacs_dets.size() < part_elem_n * elem_jacs_dets_size) {
       part_jacs_dets.resize(part_elem_n * elem_jacs_dets_size);
     }
-    if (elem_intp_wgts.size() != elem_intp_n) {
+    if (elem_intp_wgts.size() < elem_intp_n) {
       elem_intp_wgts.resize(elem_intp_n);
     }
-    if (elem_intp_coor.size() != elem_intp_n * tile_elem_d) {
+    if (elem_intp_coor.size() < elem_intp_n * tile_elem_d) {
       elem_intp_coor.resize(elem_intp_n * tile_elem_d);
     }
-    if (elem_grad.size() != elem_intp_n * elem_node_n * tile_elem_d) {
+    if (elem_grad.size() < elem_intp_n * elem_node_n * tile_elem_d) {
       elem_grad.resize(elem_intp_n * elem_node_n * tile_elem_d);
     }
   }
@@ -529,9 +530,9 @@ bool get_tnsr_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
   // Get response (forward pass) for  any given u.
   if (!part_f || !part_u  || intp_n < 1) {return false;}// Caller checks bounds.
   //
-  constexpr auto conn_n     = MeshTile::get_elem_node_n ();
-  constexpr auto elem_d     = MeshTile::get_elem_d ();
-  constexpr auto grad_size  = MeshTile::get_elem_shpg_size ();
+  constexpr auto conn_n    = MeshTile::get_elem_node_n ();
+  constexpr auto elem_d    = MeshTile::get_elem_d ();
+  constexpr auto grad_size = MeshTile::get_elem_shpg_size ();
 //  constexpr auto elem_jacd_size  = MeshTile::get_elem_jacs_dets_size ();
   //
   constexpr auto dofs_n     = MeshTile::get_elem_d ();// elasticity
@@ -542,18 +543,22 @@ bool get_tnsr_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
   //
   constexpr bool is_tile = false;//TODO incomplete
   //
-  const auto this_elem_n           = MeshTile::get_part_elem_n (&grid_size[0]);
-  const auto halo_elem_n           = MeshTile::get_halo_elem_n (&grid_size[0]);
-  const auto halo_node_n           = MeshTile::get_halo_node_n (&grid_size[0]);
-  const auto part_dofs_n  = dofs_n * MeshTile::get_part_node_n (&grid_size[0]);
+  const auto this_grid_size = grid_size;// local copy of grid_size
+  //
+  const auto this_elem_n = MeshTile::get_part_elem_n (&this_grid_size[0]);
+  const auto halo_elem_n = MeshTile::get_halo_elem_n (&this_grid_size[0]);
+  const auto halo_node_n = MeshTile::get_halo_node_n (&this_grid_size[0]);
+  const auto part_dofs_n = MeshTile::get_part_node_n (&this_grid_size[0])
+  * dofs_n;
   //
   // Constant arrays to copy in. (Drop the valarray overhead.)
-  const auto this_jacd      = &part_jacs_dets[0];
-  const auto intp_wgts      = &elem_intp_wgts[0];
-  const auto this_prop      = &part_mtrl_prop[0];
+  const auto this_jacd = &part_jacs_dets[0];
+  const auto intp_wgts = &elem_intp_wgts[0];
+  const auto this_prop = &part_mtrl_prop[0];
   //
   F grad [grad_size];
   for (fmr::Local_int i = 0; i < grad_size; ++i) {grad[i] = elem_grad[i];}
+  //
   fmr::Local_int conn[conn_n];
   F uval[conn_n * dofs_n];
   F fval[conn_n * dofs_n];
@@ -575,7 +580,7 @@ bool get_tnsr_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
     //for (fmr::Local_int elem_i = 0; elem_i < halo_elem_n; ++elem_i) {
     if (is_tile) {
       for (fmr::Local_int i = 0; i < conn_n; ++i) {
-        MeshTile::get_tile_node_conn (&conn[0], elem_i, &grid_size[0]);
+        MeshTile::get_tile_node_conn (&conn[0], elem_i, &this_grid_size[0]);
       }
     } else {
       // part_FofU_kern_conn_ref
@@ -665,7 +670,7 @@ bool get_tnsr_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
      for (fmr::Local_int h = 0; h < halo_node_n; ++h) {
 #ifdef DEBUG_PRINT
       const auto //TODO Move halo_node_list to init OR renumber nodes.
-      n = MeshTile::get_halo_node(h, &grid_size[0]);
+      n = MeshTile::get_halo_node(h, &this_grid_size[0]);
       if (this_iter < 5) {
         if (this_iter == 0) {
           mini->data->send (fmr::log, "sync", "halo", "node",
@@ -678,7 +683,7 @@ bool get_tnsr_FofU (F* part_f, const F* part_u,// tensor (only) response (elas)
         }
       }
 #else
-//    MeshTile::get_halo_node(h, &grid_size[0]);
+//    MeshTile::get_halo_node(h, &this_grid_size[0]);
 #endif
       }
     }//end if (elem_i == halo_elem_n - 1)
