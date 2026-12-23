@@ -554,12 +554,12 @@ PRFOUTS:= $(filter-out $(SKIP_PERF_PAT),$(PRFOUTS))
 .PHONY: install-tools test-tools remove-tools reinstall-tools clean-tools
 .PHONY: install-bats # install-external
 # ...and internal makefile use.
-.PHONY: intro info
+.PHONY: intro info ensure-claude-link
 .PHONY: all-done build-done docs-done perf-done
 .PHONY: install-tools-done install-done remove-done
 
 # Real files, but considered always out of date.
-.PHONY: build/.md5 
+.PHONY: build/.md5
 # src/docs/src.dot
 .PHONY: code-stats $(SRC_STAT_FILE)
 
@@ -576,6 +576,9 @@ PRFOUTS:= $(filter-out $(SKIP_PERF_PAT),$(PRFOUTS))
 .PRECIOUS: $(STAGE_DIR)/bin/fmr% $(LIBFEMERA_A) $(LIBFEMERA_SO)
 .PRECIOUS: $(BUILD_DIR)/external/%-install.flags
 .PRECIOUS: $(BUILD_CPU)/external/%-install.flags
+# Keep archive input objects even before their dependency files exist.
+.PRECIOUS: $(BUILD_CPU)/%.o $(BUILD_CPU)/%.cu.o
+.PRECIOUS: $(BUILD_CPU)/%.gtst.o $(BUILD_CPU)/%.test.o $(BUILD_CPU)/%.perf.o
 
 #TODO fixes error make[2] unlink /home/dwagner5/.local/bin/ Is a directory
 #     while first running make tools?
@@ -669,6 +672,8 @@ tidy: $(BUILD_CPU)/zyclops/ $(BUILD_CPU)/build/
 clean: $(BUILD_CPU)/femera/ $(BUILD_CPU)/fmr/ $(STAGE_CPU)/lib/
 clean: $(BUILD_CPU)/zyclops/ $(BUILD_CPU)/build/
 	$(call timestamp,$@,$^)s
+	-tools/vals-type
+	$(info $(INFO) updated vals-type data identifiers)
 	-rm -rf $^
 	$(info $(DONE) made $(FEMERA_VERSION) for $(CPUMODEL) $@)
 
@@ -699,6 +704,17 @@ docs: | intro build/docs/ build/src-notest.eps
 intro: build/copyright.txt build/docs/find-tdd-files.csv
 intro: $(BUILD_CPU)/femera.flags.new
 intro: | $(BUILD_TREE) $(STAGE_TREE)
+intro: | ensure-claude-link
+ensure-claude-link:
+	@if [ -L .claude ]; then \
+		test "$$(readlink .claude)" = ".agents" || { printf '%s\n' 'Error: .claude must link to .agents' >&2; exit 1; }; \
+	elif [ -e .claude ]; then \
+		printf '%s\n' 'Error: .claude exists and is not a symlink to .agents' >&2; \
+		exit 1; \
+	else \
+		test -d .agents || { printf '%s\n' 'Error: .agents directory is missing' >&2; exit 1; }; \
+		ln -s .agents .claude; \
+	fi
 ifeq ($(ENABLE_MPI),ON)
 intro: $(BUILD_CPU)/sizeof-mpi-comm.exe
 endif

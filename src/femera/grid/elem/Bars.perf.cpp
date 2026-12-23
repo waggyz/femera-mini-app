@@ -173,7 +173,7 @@ static constexpr auto elem_node_n = TileBar1::get_elem_node_n ();// Bars element
   auto data_u = std::valarray<fmr::Phys_float>(fmr::Phys_float(0.0), part_dofs_max);
   //
   // Diagonal preconditioner (already inverted & synced)
-  auto data_Minv = std::valarray<float>(1.0, part_dofs_max);
+  auto data_Minv_diag = std::valarray<float>(1.0, part_dofs_max);
   //
   auto part_jacs_dets = std::valarray<fmr::Phys_float>
     (std::size_t(part_elem_max * elem_jacd_size));
@@ -339,9 +339,9 @@ FMR_WARN_INLINE_ON
       bad_jac_n, part_elem_n * elem_intp_n );
     }
     // Diagonal preconditioner (already inverted & synced)
-    //auto data_Minv = std::valarray<float>(1.0, part_dofs_max);
-    fmr::calc::set_bc0(&data_Minv[0], part_disp_bc);
-    //femera::grid::test::set_bc0(&data_Minv[0], part_load_bc);
+    //auto data_Minv_diag = std::valarray<float>(1.0, part_dofs_max);
+    fmr::calc::set_bc0(&data_Minv_diag[0], part_disp_bc);
+    //femera::grid::test::set_bc0(&data_Minv_diag[0], part_load_bc);
     //
     // Calculate the total data size for the part.
     fmr::Global_int data_scal_size = 0;
@@ -378,9 +378,9 @@ FMR_WARN_INLINE_ON
     * TileBar1::get_elem_shpg_size(elem_intp_n);
     data_scal_size += sizeof(data_intp_wgts[0]) * 1;
     data_byte_size += data_intp_wgts.size() * sizeof (fmr::Phys_float);
-    data_read_size += sizeof(data_Minv[0]) * part_node_n * node_dofs_n;
-    data_byte_size += data_Minv.size() * sizeof (data_Minv[0]);
-    data_node_size += sizeof(data_Minv[0]) * part_node_n * node_dofs_n;
+    data_read_size += sizeof(data_Minv_diag[0]) * part_node_n * node_dofs_n;
+    data_byte_size += data_Minv_diag.size() * sizeof (data_Minv_diag[0]);
+    data_node_size += sizeof(data_Minv_diag[0]) * part_node_n * node_dofs_n;
     if (!is_tile) {//unstructured Free
       data_elem_size += sizeof(part_jacs_dets[0]) * part_elem_n * 2;
       data_elem_size += sizeof(data_node_conn[0]) * part_elem_n * elem_node_n;
@@ -486,8 +486,8 @@ FMR_WARN_INLINE_ON
         //time_iter.add_busy_time_now();
         // sync part_f
         iter_res2 = (this_iter == 0)
-        ? slvr.init (&part_f[0], &data_Minv[0], part_load_bc, this_dofs_n, true)
-        : slvr.iter (&part_f[0], &part_u[0], &data_Minv[0], this_dofs_n);
+        ? slvr.init (&part_f[0], &data_Minv_diag[0], part_load_bc, this_dofs_n, true)
+        : slvr.iter (&part_f[0], &part_u[0], &data_Minv_diag[0], this_dofs_n);
         init_res2 = (this_iter == 0) ? iter_res2 : init_res2;
         iter_rel2 = iter_res2 / init_res2;
         time_iter.add_busy_time_now();// --------------------------------------

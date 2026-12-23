@@ -1,7 +1,9 @@
 #!/bin/bash
 #
-awk -F, '{print $1","}' "data/vals-type.csv" > "src/data-enum.inc"
-awk -F, '{print $2","}' "data/vals-type.csv" > "src/vals-type.inc"
-awk -F, '{print "\""$1"\","}' "data/vals-type.csv" > "src/vals-name.inc"
-awk -F, '{print $3","}' "data/vals-type.csv" > "src/vals-info.inc"
+CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." || exit 1
+
+awk -F, '{print $1","}' "data/src/data-type.csv" > "src/data-enum.inc"
+awk -F, '{print $2","}' "data/src/data-type.csv" > "src/vals-type.inc"
+awk -F, '{print "\""$1"\","}' "data/src/data-type.csv" > "src/vals-name.inc"
+awk -F, '{print $3","}' "data/src/data-type.csv" > "src/vals-info.inc"
 #

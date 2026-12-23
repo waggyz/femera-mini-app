@@ -1,7 +1,6 @@
 #ifndef FEMERA_HAS_GRID_ELEM_HPP
 #define FEMERA_HAS_GRID_ELEM_HPP
 
-#include "../../fmr/fmr.hpp"
 #include "../../fmr/math.hpp"
 #include "../../fmr/fems/elem-poly.hpp"
 #include <cstddef>

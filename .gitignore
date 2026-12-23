@@ -46,6 +46,7 @@ local.*
 
 # Folders & FILES
 .venv/
+.claude
 notes/assets/*
 notes/femera-v0.1/
 notes/femera-v0.2/

@@ -1,7 +1,6 @@
 #ifndef FMR_HAS_CALC_PCG_HPP
 #define FMR_HAS_CALC_PCG_HPP
 
-#include "../fmr.hpp"
 #include "BCs.hpp"
 
 namespace fmr { namespace calc {

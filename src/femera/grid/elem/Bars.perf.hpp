@@ -2,7 +2,6 @@
 #define FEMERA_HAS_GRID_ELEM_BARS_PERF_HPP
 
 #include "../../femera.hpp"
-#include "Bars.hpp"
 #include "../tile/Bar1.hpp"// used for MeshPhys class
 #include "../../../fmr/fems/elem-jacs.hpp"
 #include "../../../fmr/fems/elem-resp.hpp"
